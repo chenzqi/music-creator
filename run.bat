@@ -1,5 +1,4 @@
 @echo off
-chcp 65001 >nul
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 
@@ -17,16 +16,15 @@ if not defined PY (
   )
 )
 if not defined PY (
-  echo [谱梦师] 没有找到带 numpy 和 Pillow 的 Python。
-  echo 请先在该 Python 环境里执行：
-  echo     pip install -r requirements.txt
-  echo 或者直接安装 Python 3.10+ 后再运行本脚本。
+  echo [MuseSmith] Python with numpy and Pillow was not found.
+  echo Please install Python 3.10+ and run: pip install -r requirements.txt
+  echo Or use the bundled DSH Python runtime on this machine if available.
   pause
   exit /b 1
 )
 
-echo [谱梦师 MuseSmith] 正在启动本地服务...
-echo 浏览器会自动打开 http://127.0.0.1:8420 ；关闭本窗口即可停止服务。
+echo [MuseSmith] Starting local server at http://127.0.0.1:8420/ ...
+echo Keep this window open while using the app. Close it or press Ctrl+C to stop.
 "%PY%" app.py --port 8420 %*
 if errorlevel 1 pause
 endlocal

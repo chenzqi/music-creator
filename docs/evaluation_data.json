@@ -1,0 +1,1618 @@
+{
+  "generated_at": "2026-12-18T16:17:28+08:00",
+  "base": "http://127.0.0.1:8421",
+  "target_duration": 60,
+  "app_version": "1.0.0",
+  "llm": "local",
+  "generation": [
+    {
+      "style_id": "celtic",
+      "style_name": "凯尔特民谣",
+      "mood": "雨夜、温暖、怀旧",
+      "ok": true,
+      "elapsed_s": 3.59,
+      "plan_steps": 7,
+      "tools": [
+        "compose_song",
+        "validate_song",
+        "revise_song",
+        "validate_song",
+        "render_preview",
+        "make_title_cover",
+        "export_package"
+      ],
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 18
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "render_ms": 1459,
+      "cover_ms": 1432,
+      "export_ms": 546,
+      "result_message_len": 1005,
+      "error": null,
+      "project_id": "20261218-161728-6274c1",
+      "title": "雨夜·锡笛",
+      "bpm": 96,
+      "meter": "6/8",
+      "key": "D major",
+      "target_duration": 60,
+      "duration_seconds": 60.0,
+      "duration_deviation_pct": 0.0,
+      "form_bars": [
+        2,
+        8,
+        8,
+        4,
+        8,
+        2
+      ],
+      "form_sections": 6,
+      "instruments": [
+        "锡笛",
+        "竖琴",
+        "宝思兰鼓"
+      ],
+      "tracks": [
+        {
+          "id": "lead_tin_whistle",
+          "role": "lead",
+          "notes": 150
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 176
+        },
+        {
+          "id": "rhythm_bodhran",
+          "role": "rhythm",
+          "notes": 141
+        }
+      ],
+      "motif": [
+        "F#5",
+        "A5",
+        "B5",
+        "D6",
+        "A5",
+        "G5",
+        "G5",
+        "A5",
+        "B5",
+        "G5"
+      ],
+      "revision_count": 0,
+      "files": [
+        {
+          "path": "preview.wav",
+          "size": 10584044
+        },
+        {
+          "path": "cover.png",
+          "size": 1558959
+        },
+        {
+          "path": "tracks/01_lead_tin_whistle.mid",
+          "size": 1486
+        },
+        {
+          "path": "tracks/02_harmony_harp.mid",
+          "size": 1716
+        },
+        {
+          "path": "tracks/03_rhythm_bodhran.mid",
+          "size": 1301
+        },
+        {
+          "path": "score.md",
+          "size": 16205
+        },
+        {
+          "path": "guide.md",
+          "size": 44772
+        },
+        {
+          "path": "titles.txt",
+          "size": 67
+        },
+        {
+          "path": "suno_prompt.txt",
+          "size": 1674
+        },
+        {
+          "path": "cover_prompt.txt",
+          "size": 2311
+        },
+        {
+          "path": "README.md",
+          "size": 5858
+        }
+      ],
+      "file_count": 11,
+      "guide_chars": 20956,
+      "score_chars": 9335,
+      "zip_url": "/api/projects/20261218-161728-6274c1/package.zip",
+      "has_expected_files": true,
+      "audio": {
+        "channels": 2,
+        "sample_rate": 44100,
+        "bits": 16,
+        "seconds": 60.0,
+        "peak": 0.9,
+        "rms": 0.158
+      },
+      "cover_bytes": 1558959,
+      "cover_magic_ok": true,
+      "zip_bytes": 11601351,
+      "zip_magic_ok": true
+    },
+    {
+      "style_id": "medieval",
+      "style_name": "中世纪",
+      "mood": "古卷、神秘、悠远",
+      "ok": true,
+      "elapsed_s": 5.87,
+      "plan_steps": 7,
+      "tools": [
+        "compose_song",
+        "validate_song",
+        "revise_song",
+        "validate_song",
+        "render_preview",
+        "make_title_cover",
+        "export_package"
+      ],
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 17
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "render_ms": 3607,
+      "cover_ms": 1547,
+      "export_ms": 564,
+      "result_message_len": 982,
+      "error": null,
+      "project_id": "20261218-161733-8aa79e",
+      "title": "古卷·古卷",
+      "bpm": 104,
+      "meter": "6/8",
+      "key": "E minor",
+      "target_duration": 60,
+      "duration_seconds": 62.31,
+      "duration_deviation_pct": 3.9,
+      "form_bars": [
+        2,
+        8,
+        8,
+        8,
+        8,
+        2
+      ],
+      "form_sections": 6,
+      "instruments": [
+        "竖笛",
+        "竖琴",
+        "框鼓"
+      ],
+      "tracks": [
+        {
+          "id": "lead_recorder",
+          "role": "lead",
+          "notes": 162
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 200
+        },
+        {
+          "id": "rhythm_frame_drum",
+          "role": "rhythm",
+          "notes": 153
+        }
+      ],
+      "motif": [
+        "E5",
+        "G5",
+        "G5",
+        "A5",
+        "F#5",
+        "F#5",
+        "G5",
+        "D5"
+      ],
+      "revision_count": 0,
+      "files": [
+        {
+          "path": "preview.wav",
+          "size": 10991120
+        },
+        {
+          "path": "cover.png",
+          "size": 1565695
+        },
+        {
+          "path": "tracks/01_lead_recorder.mid",
+          "size": 1593
+        },
+        {
+          "path": "tracks/02_harmony_harp.mid",
+          "size": 1932
+        },
+        {
+          "path": "tracks/03_rhythm_frame_drum.mid",
+          "size": 1394
+        },
+        {
+          "path": "score.md",
+          "size": 16702
+        },
+        {
+          "path": "guide.md",
+          "size": 44474
+        },
+        {
+          "path": "titles.txt",
+          "size": 67
+        },
+        {
+          "path": "suno_prompt.txt",
+          "size": 1678
+        },
+        {
+          "path": "cover_prompt.txt",
+          "size": 2332
+        },
+        {
+          "path": "README.md",
+          "size": 5815
+        }
+      ],
+      "file_count": 11,
+      "guide_chars": 20826,
+      "score_chars": 9695,
+      "zip_url": "/api/projects/20261218-161733-8aa79e/package.zip",
+      "has_expected_files": true,
+      "audio": {
+        "channels": 2,
+        "sample_rate": 44100,
+        "bits": 16,
+        "seconds": 62.31,
+        "peak": 0.9,
+        "rms": 0.17
+      },
+      "cover_bytes": 1565695,
+      "cover_magic_ok": true,
+      "zip_bytes": 12123590,
+      "zip_magic_ok": true
+    },
+    {
+      "style_id": "baroque",
+      "style_name": "巴洛克",
+      "mood": "清晨、明亮、宫廷",
+      "ok": true,
+      "elapsed_s": 4.09,
+      "plan_steps": 7,
+      "tools": [
+        "compose_song",
+        "validate_song",
+        "revise_song",
+        "validate_song",
+        "render_preview",
+        "make_title_cover",
+        "export_package"
+      ],
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 15
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "render_ms": 2398,
+      "cover_ms": 793,
+      "export_ms": 545,
+      "result_message_len": 1012,
+      "error": null,
+      "project_id": "20261218-161739-4f3966",
+      "title": "清晨·赋格",
+      "bpm": 100,
+      "meter": "4/4",
+      "key": "C major",
+      "target_duration": 60,
+      "duration_seconds": 57.6,
+      "duration_deviation_pct": -4.0,
+      "form_bars": [
+        2,
+        4,
+        4,
+        8,
+        4,
+        2
+      ],
+      "form_sections": 6,
+      "instruments": [
+        "长笛",
+        "羽管键琴",
+        "大提琴"
+      ],
+      "tracks": [
+        {
+          "id": "lead_flute",
+          "role": "lead",
+          "notes": 143
+        },
+        {
+          "id": "harmony_harpsichord",
+          "role": "harmony",
+          "notes": 168
+        },
+        {
+          "id": "bass_cello",
+          "role": "bass",
+          "notes": 88
+        }
+      ],
+      "motif": [
+        "E5",
+        "G5",
+        "A5",
+        "B5",
+        "C6",
+        "C6",
+        "E5",
+        "F5",
+        "E5",
+        "D5",
+        "D5",
+        "C5",
+        "A4"
+      ],
+      "revision_count": 0,
+      "files": [
+        {
+          "path": "preview.wav",
+          "size": 10160684
+        },
+        {
+          "path": "cover.png",
+          "size": 1579805
+        },
+        {
+          "path": "tracks/01_lead_flute.mid",
+          "size": 1423
+        },
+        {
+          "path": "tracks/02_harmony_harpsichord.mid",
+          "size": 1650
+        },
+        {
+          "path": "tracks/03_bass_cello.mid",
+          "size": 934
+        },
+        {
+          "path": "score.md",
+          "size": 15322
+        },
+        {
+          "path": "guide.md",
+          "size": 44375
+        },
+        {
+          "path": "titles.txt",
+          "size": 55
+        },
+        {
+          "path": "suno_prompt.txt",
+          "size": 1693
+        },
+        {
+          "path": "cover_prompt.txt",
+          "size": 2322
+        },
+        {
+          "path": "README.md",
+          "size": 5839
+        }
+      ],
+      "file_count": 11,
+      "guide_chars": 20737,
+      "score_chars": 8678,
+      "zip_url": "/api/projects/20261218-161739-4f3966/package.zip",
+      "has_expected_files": true,
+      "audio": {
+        "channels": 2,
+        "sample_rate": 44100,
+        "bits": 16,
+        "seconds": 57.6,
+        "peak": 0.9,
+        "rms": 0.172
+      },
+      "cover_bytes": 1579805,
+      "cover_magic_ok": true,
+      "zip_bytes": 11302944,
+      "zip_magic_ok": true
+    },
+    {
+      "style_id": "egyptian",
+      "style_name": "古埃及风格",
+      "mood": "沙丘、神秘、月光",
+      "ok": true,
+      "elapsed_s": 3.31,
+      "plan_steps": 7,
+      "tools": [
+        "compose_song",
+        "validate_song",
+        "revise_song",
+        "validate_song",
+        "render_preview",
+        "make_title_cover",
+        "export_package"
+      ],
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 10
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "render_ms": 1759,
+      "cover_ms": 721,
+      "export_ms": 533,
+      "result_message_len": 1001,
+      "error": null,
+      "project_id": "20261218-161744-1150fc",
+      "title": "沙丘·尼罗河",
+      "bpm": 84,
+      "meter": "4/4",
+      "key": "A minor",
+      "target_duration": 60,
+      "duration_seconds": 57.14,
+      "duration_deviation_pct": -4.8,
+      "form_bars": [
+        2,
+        4,
+        4,
+        4,
+        4,
+        2
+      ],
+      "form_sections": 6,
+      "instruments": [
+        "奈伊笛",
+        "里拉琴",
+        "框鼓"
+      ],
+      "tracks": [
+        {
+          "id": "lead_ney",
+          "role": "lead",
+          "notes": 110
+        },
+        {
+          "id": "harmony_lyre",
+          "role": "harmony",
+          "notes": 136
+        },
+        {
+          "id": "rhythm_frame_drum",
+          "role": "rhythm",
+          "notes": 106
+        }
+      ],
+      "motif": [
+        "C5",
+        "F5",
+        "G5",
+        "E5",
+        "D5",
+        "D5",
+        "F5",
+        "E5",
+        "G4"
+      ],
+      "revision_count": 0,
+      "files": [
+        {
+          "path": "preview.wav",
+          "size": 10080044
+        },
+        {
+          "path": "cover.png",
+          "size": 1537663
+        },
+        {
+          "path": "tracks/01_lead_ney.mid",
+          "size": 1128
+        },
+        {
+          "path": "tracks/02_harmony_lyre.mid",
+          "size": 1359
+        },
+        {
+          "path": "tracks/03_rhythm_frame_drum.mid",
+          "size": 1017
+        },
+        {
+          "path": "score.md",
+          "size": 14496
+        },
+        {
+          "path": "guide.md",
+          "size": 44600
+        },
+        {
+          "path": "titles.txt",
+          "size": 70
+        },
+        {
+          "path": "suno_prompt.txt",
+          "size": 1681
+        },
+        {
+          "path": "cover_prompt.txt",
+          "size": 2371
+        },
+        {
+          "path": "README.md",
+          "size": 5882
+        }
+      ],
+      "file_count": 11,
+      "guide_chars": 20811,
+      "score_chars": 7937,
+      "zip_url": "/api/projects/20261218-161744-1150fc/package.zip",
+      "has_expected_files": true,
+      "audio": {
+        "channels": 2,
+        "sample_rate": 44100,
+        "bits": 16,
+        "seconds": 57.14,
+        "peak": 0.9,
+        "rms": 0.158
+      },
+      "cover_bytes": 1537663,
+      "cover_magic_ok": true,
+      "zip_bytes": 11170480,
+      "zip_magic_ok": true
+    },
+    {
+      "style_id": "opera",
+      "style_name": "歌剧",
+      "mood": "戏剧、深情、辉煌",
+      "ok": true,
+      "elapsed_s": 5.88,
+      "plan_steps": 7,
+      "tools": [
+        "compose_song",
+        "validate_song",
+        "revise_song",
+        "validate_song",
+        "render_preview",
+        "make_title_cover",
+        "export_package"
+      ],
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 8
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "render_ms": 4006,
+      "cover_ms": 1022,
+      "export_ms": 562,
+      "result_message_len": 977,
+      "error": null,
+      "project_id": "20261218-161749-bf1499",
+      "title": "戏剧·咏叹",
+      "bpm": 72,
+      "meter": "4/4",
+      "key": "G major",
+      "target_duration": 60,
+      "duration_seconds": 60.0,
+      "duration_deviation_pct": 0.0,
+      "form_bars": [
+        2,
+        4,
+        4,
+        2,
+        4,
+        2
+      ],
+      "form_sections": 6,
+      "instruments": [
+        "人声",
+        "弦乐组",
+        "大提琴",
+        "定音鼓"
+      ],
+      "tracks": [
+        {
+          "id": "lead_voice",
+          "role": "lead",
+          "notes": 70
+        },
+        {
+          "id": "harmony_strings",
+          "role": "harmony",
+          "notes": 102
+        },
+        {
+          "id": "bass_cello",
+          "role": "bass",
+          "notes": 50
+        },
+        {
+          "id": "rhythm_timpani",
+          "role": "rhythm",
+          "notes": 21
+        }
+      ],
+      "motif": [
+        "D5",
+        "E5",
+        "G5",
+        "G5",
+        "F#5",
+        "E5"
+      ],
+      "revision_count": 0,
+      "files": [
+        {
+          "path": "preview.wav",
+          "size": 10584044
+        },
+        {
+          "path": "cover.png",
+          "size": 1564930
+        },
+        {
+          "path": "tracks/01_lead_voice.mid",
+          "size": 766
+        },
+        {
+          "path": "tracks/02_harmony_strings.mid",
+          "size": 979
+        },
+        {
+          "path": "tracks/03_bass_cello.mid",
+          "size": 588
+        },
+        {
+          "path": "tracks/04_rhythm_timpani.mid",
+          "size": 327
+        },
+        {
+          "path": "score.md",
+          "size": 13599
+        },
+        {
+          "path": "guide.md",
+          "size": 44589
+        },
+        {
+          "path": "titles.txt",
+          "size": 52
+        },
+        {
+          "path": "suno_prompt.txt",
+          "size": 1684
+        },
+        {
+          "path": "cover_prompt.txt",
+          "size": 2352
+        },
+        {
+          "path": "README.md",
+          "size": 6089
+        }
+      ],
+      "file_count": 12,
+      "guide_chars": 20716,
+      "score_chars": 7233,
+      "zip_url": "/api/projects/20261218-161749-bf1499/package.zip",
+      "has_expected_files": true,
+      "audio": {
+        "channels": 2,
+        "sample_rate": 44100,
+        "bits": 16,
+        "seconds": 60.0,
+        "peak": 0.9,
+        "rms": 0.135
+      },
+      "cover_bytes": 1564930,
+      "cover_magic_ok": true,
+      "zip_bytes": 11560772,
+      "zip_magic_ok": true
+    },
+    {
+      "style_id": "rock",
+      "style_name": "摇滚",
+      "mood": "热血、现场、不羁",
+      "ok": true,
+      "elapsed_s": 4.37,
+      "plan_steps": 7,
+      "tools": [
+        "compose_song",
+        "validate_song",
+        "revise_song",
+        "validate_song",
+        "render_preview",
+        "make_title_cover",
+        "export_package"
+      ],
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 8
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "render_ms": 2479,
+      "cover_ms": 924,
+      "export_ms": 582,
+      "result_message_len": 1005,
+      "error": null,
+      "project_id": "20261218-161755-2ec11f",
+      "title": "热血·失真",
+      "bpm": 132,
+      "meter": "4/4",
+      "key": "E minor",
+      "target_duration": 60,
+      "duration_seconds": 58.18,
+      "duration_deviation_pct": -3.0,
+      "form_bars": [
+        2,
+        8,
+        8,
+        4,
+        8,
+        2
+      ],
+      "form_sections": 6,
+      "instruments": [
+        "电吉他",
+        "贝斯",
+        "架子鼓"
+      ],
+      "tracks": [
+        {
+          "id": "lead_electric_guitar",
+          "role": "lead",
+          "notes": 200
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 232
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 396
+        },
+        {
+          "id": "harmony_electric_guitar",
+          "role": "harmony",
+          "notes": 840
+        }
+      ],
+      "motif": [
+        "E5",
+        "D5",
+        "F#5",
+        "F#5",
+        "G5",
+        "E5",
+        "G5",
+        "E5",
+        "D5",
+        "F#5",
+        "C5"
+      ],
+      "revision_count": 0,
+      "files": [
+        {
+          "path": "preview.wav",
+          "size": 10263316
+        },
+        {
+          "path": "cover.png",
+          "size": 1569413
+        },
+        {
+          "path": "tracks/01_lead_electric_guitar.mid",
+          "size": 1938
+        },
+        {
+          "path": "tracks/02_bass_bass.mid",
+          "size": 2227
+        },
+        {
+          "path": "tracks/03_rhythm_drum_kit.mid",
+          "size": 3318
+        },
+        {
+          "path": "tracks/04_harmony_electric_guitar.mid",
+          "size": 7094
+        },
+        {
+          "path": "score.md",
+          "size": 17222
+        },
+        {
+          "path": "guide.md",
+          "size": 44877
+        },
+        {
+          "path": "titles.txt",
+          "size": 64
+        },
+        {
+          "path": "suno_prompt.txt",
+          "size": 1709
+        },
+        {
+          "path": "cover_prompt.txt",
+          "size": 2341
+        },
+        {
+          "path": "README.md",
+          "size": 6137
+        }
+      ],
+      "file_count": 12,
+      "guide_chars": 21001,
+      "score_chars": 9971,
+      "zip_url": "/api/projects/20261218-161755-2ec11f/package.zip",
+      "has_expected_files": true,
+      "audio": {
+        "channels": 2,
+        "sample_rate": 44100,
+        "bits": 16,
+        "seconds": 58.18,
+        "peak": 0.9,
+        "rms": 0.158
+      },
+      "cover_bytes": 1569413,
+      "cover_magic_ok": true,
+      "zip_bytes": 11367319,
+      "zip_magic_ok": true
+    },
+    {
+      "style_id": "pop",
+      "style_name": "流行",
+      "mood": "夏夜、心动、轻快",
+      "ok": true,
+      "elapsed_s": 3.87,
+      "plan_steps": 7,
+      "tools": [
+        "compose_song",
+        "validate_song",
+        "revise_song",
+        "validate_song",
+        "render_preview",
+        "make_title_cover",
+        "export_package"
+      ],
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 12
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "render_ms": 2138,
+      "cover_ms": 898,
+      "export_ms": 579,
+      "result_message_len": 1000,
+      "error": null,
+      "project_id": "20261218-161801-25762c",
+      "title": "夏夜·心跳",
+      "bpm": 112,
+      "meter": "4/4",
+      "key": "A major",
+      "target_duration": 60,
+      "duration_seconds": 60.0,
+      "duration_deviation_pct": 0.0,
+      "form_bars": [
+        2,
+        4,
+        4,
+        8,
+        8,
+        2
+      ],
+      "form_sections": 6,
+      "instruments": [
+        "人声",
+        "钢琴",
+        "贝斯",
+        "架子鼓"
+      ],
+      "tracks": [
+        {
+          "id": "lead_voice",
+          "role": "lead",
+          "notes": 153
+        },
+        {
+          "id": "harmony_piano",
+          "role": "harmony",
+          "notes": 522
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 116
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 366
+        }
+      ],
+      "motif": [
+        "E5",
+        "G#5",
+        "G#5",
+        "A5",
+        "B5",
+        "A5",
+        "B5",
+        "A5",
+        "G#5",
+        "E5"
+      ],
+      "revision_count": 0,
+      "files": [
+        {
+          "path": "preview.wav",
+          "size": 10584044
+        },
+        {
+          "path": "cover.png",
+          "size": 1599925
+        },
+        {
+          "path": "tracks/01_lead_voice.mid",
+          "size": 1513
+        },
+        {
+          "path": "tracks/02_harmony_piano.mid",
+          "size": 4499
+        },
+        {
+          "path": "tracks/03_bass_bass.mid",
+          "size": 1208
+        },
+        {
+          "path": "tracks/04_rhythm_drum_kit.mid",
+          "size": 3071
+        },
+        {
+          "path": "score.md",
+          "size": 15815
+        },
+        {
+          "path": "guide.md",
+          "size": 44710
+        },
+        {
+          "path": "titles.txt",
+          "size": 58
+        },
+        {
+          "path": "suno_prompt.txt",
+          "size": 1696
+        },
+        {
+          "path": "cover_prompt.txt",
+          "size": 2330
+        },
+        {
+          "path": "README.md",
+          "size": 6074
+        }
+      ],
+      "file_count": 12,
+      "guide_chars": 20894,
+      "score_chars": 9027,
+      "zip_url": "/api/projects/20261218-161801-25762c/package.zip",
+      "has_expected_files": true,
+      "audio": {
+        "channels": 2,
+        "sample_rate": 44100,
+        "bits": 16,
+        "seconds": 60.0,
+        "peak": 0.9,
+        "rms": 0.153
+      },
+      "cover_bytes": 1599925,
+      "cover_magic_ok": true,
+      "zip_bytes": 11348200,
+      "zip_magic_ok": true
+    },
+    {
+      "style_id": "fusion",
+      "style_name": "现代融合",
+      "mood": "霓虹、国风、未来",
+      "ok": true,
+      "elapsed_s": 5.4,
+      "plan_steps": 7,
+      "tools": [
+        "compose_song",
+        "validate_song",
+        "revise_song",
+        "validate_song",
+        "render_preview",
+        "make_title_cover",
+        "export_package"
+      ],
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 13
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "render_ms": 3668,
+      "cover_ms": 981,
+      "export_ms": 551,
+      "result_message_len": 1027,
+      "error": null,
+      "project_id": "20261218-161805-cca4e1",
+      "title": "霓虹·潮汐",
+      "bpm": 102,
+      "meter": "4/4",
+      "key": "B minor",
+      "target_duration": 60,
+      "duration_seconds": 56.47,
+      "duration_deviation_pct": -5.9,
+      "form_bars": [
+        2,
+        4,
+        4,
+        8,
+        4,
+        2
+      ],
+      "form_sections": 6,
+      "instruments": [
+        "笛子",
+        "合成器铺底",
+        "贝斯",
+        "架子鼓"
+      ],
+      "tracks": [
+        {
+          "id": "lead_dizi",
+          "role": "lead",
+          "notes": 141
+        },
+        {
+          "id": "harmony_synth_pad",
+          "role": "harmony",
+          "notes": 166
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 132
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 310
+        }
+      ],
+      "motif": [
+        "D5",
+        "F#5",
+        "D5",
+        "D5",
+        "F#5",
+        "D5",
+        "D5",
+        "C#5",
+        "C#5",
+        "G4"
+      ],
+      "revision_count": 0,
+      "files": [
+        {
+          "path": "preview.wav",
+          "size": 9961456
+        },
+        {
+          "path": "cover.png",
+          "size": 1569508
+        },
+        {
+          "path": "tracks/01_lead_dizi.mid",
+          "size": 1404
+        },
+        {
+          "path": "tracks/02_harmony_synth_pad.mid",
+          "size": 1513
+        },
+        {
+          "path": "tracks/03_bass_bass.mid",
+          "size": 1355
+        },
+        {
+          "path": "tracks/04_rhythm_drum_kit.mid",
+          "size": 2630
+        },
+        {
+          "path": "score.md",
+          "size": 15675
+        },
+        {
+          "path": "guide.md",
+          "size": 45075
+        },
+        {
+          "path": "titles.txt",
+          "size": 64
+        },
+        {
+          "path": "suno_prompt.txt",
+          "size": 1701
+        },
+        {
+          "path": "cover_prompt.txt",
+          "size": 2410
+        },
+        {
+          "path": "README.md",
+          "size": 6169
+        }
+      ],
+      "file_count": 12,
+      "guide_chars": 21031,
+      "score_chars": 8754,
+      "zip_url": "/api/projects/20261218-161805-cca4e1/package.zip",
+      "has_expected_files": true,
+      "audio": {
+        "channels": 2,
+        "sample_rate": 44100,
+        "bits": 16,
+        "seconds": 56.47,
+        "peak": 0.9,
+        "rms": 0.153
+      },
+      "cover_bytes": 1569508,
+      "cover_magic_ok": true,
+      "zip_bytes": 11097641,
+      "zip_magic_ok": true
+    }
+  ],
+  "knowledge": [
+    {
+      "kind": "style",
+      "question": "介绍一下巴洛克音乐的特点和常用乐器，适合零基础听什么？",
+      "ok": true,
+      "elapsed_s": 0.01,
+      "project_id": null,
+      "answer_chars": 723,
+      "preview": "🎻 巴洛克（Baroque）\n一句话：羽管键琴的流光，弦乐与长笛的对答\n像走进一间点满蜡烛的镜厅：羽管键琴用均匀的分解和弦铺出闪亮的底色，长笛或提琴在上方奏出带装饰的旋律，大提琴稳稳走着低音。秩序感与流动感并存。\n🎧 听感：以大调功能性和声与五度圈式的和声进行为骨架，旋律常由短小动机发展、模进与装饰音构成；低音线条与上"
+    },
+    {
+      "kind": "concept",
+      "question": "动机、乐句和曲式分别是什么？能举例子吗？",
+      "ok": true,
+      "elapsed_s": 0.01,
+      "project_id": null,
+      "answer_chars": 545,
+      "preview": "【动机 · Motif】\n2–5 个音组成的记忆点，像一句话的开头。整首歌常常都是从它“长”出来的。\n🌰 例子：贝多芬《第五交响曲》开头“短短短长”的四音动机，全曲几乎都在反复发展它。\n🎼 在 MuseSmith 里：Agent 先写一个 2 小节的动机：A 段用它开场，A′ 段做变奏，A″ 段让它回归，B 段则另起一"
+    },
+    {
+      "kind": "caveat",
+      "question": "古埃及风格的音乐是真实还原的吗？要注意什么？",
+      "ok": true,
+      "elapsed_s": 0.01,
+      "project_id": null,
+      "answer_chars": 1401,
+      "preview": "🏺 古埃及风格（Ancient Egyptian）\n一句话：尼罗河畔的沙与星光，一场跨越千年的想象\n像黄昏时分的尼罗河：奈伊笛的悠长旋律在沙丘上回荡，里拉琴和竖琴用持续低音与分解和弦托住它，框鼓敲出古老而稳定的脉搏。\n🎧 听感：常以持续低音（drone）与纯五度、小调/弗里吉亚式色彩为核心，旋律绕着一个中心音回旋，节奏"
+    }
+  ],
+  "revisions": [
+    {
+      "style_id": "celtic",
+      "label": "energy+add",
+      "instruction": "B 段更活泼一点，加一把小提琴",
+      "ok": true,
+      "elapsed_s": 3.81,
+      "revision_count_before": 0,
+      "revision_count_after": 1,
+      "title_before": "雨夜·锡笛",
+      "title_after": "雨夜·锡笛",
+      "instruments_before": [
+        "锡笛",
+        "竖琴",
+        "宝思兰鼓"
+      ],
+      "instruments_after": [
+        "锡笛",
+        "竖琴",
+        "宝思兰鼓",
+        "小提琴（民谣提琴）"
+      ],
+      "tracks_before": [
+        "lead_tin_whistle",
+        "harmony_harp",
+        "rhythm_bodhran"
+      ],
+      "tracks_after": [
+        "lead_tin_whistle",
+        "harmony_harp",
+        "rhythm_bodhran",
+        "harmony_fiddle"
+      ],
+      "energy_before": {
+        "intro": 0.42,
+        "A": 0.66,
+        "A2": 0.74,
+        "B": 0.86,
+        "A3": 0.92,
+        "outro": 0.4
+      },
+      "energy_after": {
+        "intro": 0.42,
+        "A": 0.66,
+        "A2": 0.74,
+        "B": 0.98,
+        "A3": 0.92,
+        "outro": 0.4
+      },
+      "bpm_before": 96,
+      "bpm_after": 96,
+      "mood_before": "雨夜、温暖、怀旧",
+      "mood_after": "雨夜、温暖、怀旧",
+      "validations": [
+        {
+          "ok": true,
+          "attempt": 1,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "revision_events": [
+        "把 B 段改得更活泼；加入小提琴"
+      ],
+      "render_ms": 1709,
+      "tools": [
+        "revise_song",
+        "validate_song",
+        "render_preview",
+        "make_title_cover",
+        "export_package"
+      ],
+      "error": null,
+      "result_message_len": 350,
+      "tracks_added": [
+        "harmony_fiddle"
+      ],
+      "tracks_removed": [],
+      "target_section": "B",
+      "target_lead_note_diff_ratio": 0.919,
+      "target_lead_notes_before": 20,
+      "target_lead_notes_after": 20,
+      "other_sections_unchanged": true,
+      "other_sections_changed": [],
+      "other_sections_compare_note": "仅比较修改前已存在的轨道；新增乐器按设计会为全曲生成声部"
+    },
+    {
+      "style_id": "pop",
+      "label": "mood+title",
+      "instruction": "情绪改成夏夜、微醺，换一个标题",
+      "ok": true,
+      "elapsed_s": 3.88,
+      "revision_count_before": 0,
+      "revision_count_after": 1,
+      "title_before": "夏夜·心跳",
+      "title_after": "夏夜汽水",
+      "instruments_before": [
+        "人声",
+        "钢琴",
+        "贝斯",
+        "架子鼓"
+      ],
+      "instruments_after": [
+        "人声",
+        "钢琴",
+        "贝斯",
+        "架子鼓"
+      ],
+      "tracks_before": [
+        "lead_voice",
+        "harmony_piano",
+        "bass_bass",
+        "rhythm_drum_kit"
+      ],
+      "tracks_after": [
+        "lead_voice",
+        "harmony_piano",
+        "bass_bass",
+        "rhythm_drum_kit"
+      ],
+      "energy_before": {
+        "intro": 0.46,
+        "A": 0.7,
+        "A2": 0.78,
+        "B": 0.88,
+        "A3": 0.93,
+        "outro": 0.44
+      },
+      "energy_after": {
+        "intro": 0.46,
+        "A": 0.7,
+        "A2": 0.78,
+        "B": 0.88,
+        "A3": 0.93,
+        "outro": 0.44
+      },
+      "bpm_before": 112,
+      "bpm_after": 112,
+      "mood_before": "夏夜、心动、轻快",
+      "mood_after": "夏夜、微醺",
+      "validations": [
+        {
+          "ok": true,
+          "attempt": 1,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "revision_events": [
+        "把情绪改成「夏夜、微醺」；换一个标题"
+      ],
+      "render_ms": 2282,
+      "tools": [
+        "revise_song",
+        "validate_song",
+        "render_preview",
+        "make_title_cover",
+        "export_package"
+      ],
+      "error": null,
+      "result_message_len": 400,
+      "tracks_added": [],
+      "tracks_removed": [],
+      "all_existing_tracks_unchanged": true
+    },
+    {
+      "style_id": "rock",
+      "label": "energy+bpm",
+      "instruction": "B 段更激烈一点，节奏快一点",
+      "ok": true,
+      "elapsed_s": 4.13,
+      "revision_count_before": 0,
+      "revision_count_after": 1,
+      "title_before": "热血·失真",
+      "title_after": "热血·失真",
+      "instruments_before": [
+        "电吉他",
+        "贝斯",
+        "架子鼓"
+      ],
+      "instruments_after": [
+        "电吉他",
+        "贝斯",
+        "架子鼓"
+      ],
+      "tracks_before": [
+        "lead_electric_guitar",
+        "bass_bass",
+        "rhythm_drum_kit",
+        "harmony_electric_guitar"
+      ],
+      "tracks_after": [
+        "lead_electric_guitar",
+        "bass_bass",
+        "rhythm_drum_kit",
+        "harmony_electric_guitar"
+      ],
+      "energy_before": {
+        "intro": 0.5,
+        "A": 0.74,
+        "A2": 0.82,
+        "B": 0.92,
+        "A3": 0.96,
+        "outro": 0.48
+      },
+      "energy_after": {
+        "intro": 0.5,
+        "A": 0.74,
+        "A2": 0.82,
+        "B": 1.0,
+        "A3": 0.96,
+        "outro": 0.48
+      },
+      "bpm_before": 132,
+      "bpm_after": 140,
+      "mood_before": "热血、现场、不羁",
+      "mood_after": "热血、现场、不羁",
+      "validations": [
+        {
+          "ok": true,
+          "attempt": 1,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "revision_events": [
+        "把 B 段改得更活泼；节奏加快到 140 BPM"
+      ],
+      "render_ms": 2447,
+      "tools": [
+        "revise_song",
+        "validate_song",
+        "render_preview",
+        "make_title_cover",
+        "export_package"
+      ],
+      "error": null,
+      "result_message_len": 347,
+      "tracks_added": [],
+      "tracks_removed": [],
+      "target_section": "B",
+      "target_lead_note_diff_ratio": 0.844,
+      "target_lead_notes_before": 26,
+      "target_lead_notes_after": 26,
+      "other_sections_unchanged": true,
+      "other_sections_changed": [],
+      "other_sections_compare_note": "仅比较修改前已存在的轨道；新增乐器按设计会为全曲生成声部"
+    },
+    {
+      "style_id": "baroque",
+      "label": "replace_lead",
+      "instruction": "把长笛换成小提琴",
+      "ok": true,
+      "elapsed_s": 4.06,
+      "revision_count_before": 0,
+      "revision_count_after": 1,
+      "title_before": "清晨·赋格",
+      "title_after": "清晨·赋格",
+      "instruments_before": [
+        "长笛",
+        "羽管键琴",
+        "大提琴"
+      ],
+      "instruments_after": [
+        "小提琴（民谣提琴）",
+        "羽管键琴",
+        "大提琴"
+      ],
+      "tracks_before": [
+        "lead_flute",
+        "harmony_harpsichord",
+        "bass_cello"
+      ],
+      "tracks_after": [
+        "lead_fiddle",
+        "harmony_harpsichord",
+        "bass_cello"
+      ],
+      "energy_before": {
+        "intro": 0.45,
+        "A": 0.68,
+        "A2": 0.76,
+        "B": 0.86,
+        "A3": 0.93,
+        "outro": 0.43
+      },
+      "energy_after": {
+        "intro": 0.45,
+        "A": 0.68,
+        "A2": 0.76,
+        "B": 0.86,
+        "A3": 0.93,
+        "outro": 0.43
+      },
+      "bpm_before": 100,
+      "bpm_after": 100,
+      "mood_before": "清晨、明亮、宫廷",
+      "mood_after": "清晨、明亮、宫廷",
+      "validations": [
+        {
+          "ok": true,
+          "attempt": 1,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "revision_events": [
+        "把长笛换成小提琴"
+      ],
+      "render_ms": 2547,
+      "tools": [
+        "revise_song",
+        "validate_song",
+        "render_preview",
+        "make_title_cover",
+        "export_package"
+      ],
+      "error": null,
+      "result_message_len": 337,
+      "tracks_added": [
+        "lead_fiddle"
+      ],
+      "tracks_removed": [
+        "lead_flute"
+      ],
+      "all_existing_tracks_unchanged": false
+    }
+  ],
+  "summary": {
+    "styles_requested": 8,
+    "styles_ok": 8,
+    "success_rate": 1.0,
+    "avg_job_seconds": 4.55,
+    "avg_render_seconds": 2.69,
+    "avg_duration_deviation_abs_pct": 2.7,
+    "max_duration_deviation_abs_pct": 5.9,
+    "warnings_fixed_total": 101,
+    "all_expected_files": true,
+    "all_audio_valid": true,
+    "all_zips_ok": true,
+    "knowledge_ok": 3,
+    "revisions_ok": 4,
+    "revisions_total": 4
+  }
+}

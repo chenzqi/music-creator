@@ -1,0 +1,4410 @@
+{
+  "schema_version": 1,
+  "id": "20261218-161943-df18a5",
+  "created_at": "2026-12-18T16:19:43+08:00",
+  "updated_at": "2026-12-18T16:19:45+08:00",
+  "title": "雨夜·锡笛",
+  "title_options": [
+    "雨夜·锡笛",
+    "远方的灯",
+    "雾谷锡笛",
+    "雨落凯尔特"
+  ],
+  "style": {
+    "id": "celtic",
+    "name": "凯尔特民谣",
+    "name_en": "Celtic Folk",
+    "tagline": "风从海上来，锡笛与竖琴的对话"
+  },
+  "mood": "雨夜、温暖、怀旧",
+  "keywords": [
+    "celtic folk",
+    "tin whistle",
+    "harp",
+    "bodhran",
+    "warm",
+    "rainy night",
+    "nostalgic"
+  ],
+  "bpm": 96,
+  "meter": "6/8",
+  "key": "D major",
+  "scale_notes": [
+    "D",
+    "E",
+    "F#",
+    "G",
+    "A",
+    "B",
+    "C#"
+  ],
+  "target_duration": 60,
+  "duration_seconds": 60.0,
+  "complexity": "standard",
+  "seed": 20261218,
+  "instruments": [
+    {
+      "id": "tin_whistle",
+      "name": "锡笛",
+      "name_en": "Tin Whistle",
+      "role": "lead",
+      "icon": "🪈"
+    },
+    {
+      "id": "harp",
+      "name": "竖琴",
+      "name_en": "Harp",
+      "role": "harmony",
+      "icon": "🪕"
+    },
+    {
+      "id": "bodhran",
+      "name": "宝思兰鼓",
+      "name_en": "Bodhrán",
+      "role": "rhythm",
+      "icon": "🥁"
+    }
+  ],
+  "form": [
+    {
+      "id": "intro",
+      "name": "前奏",
+      "bars": 2,
+      "start_bar": 0,
+      "start_beat": 0.0,
+      "duration_beats": 6.0,
+      "energy": 0.42,
+      "description": "渐入：竖琴铺底。"
+    },
+    {
+      "id": "A",
+      "name": "A 段",
+      "bars": 8,
+      "start_bar": 2,
+      "start_beat": 6.0,
+      "duration_beats": 24.0,
+      "energy": 0.66,
+      "description": "锡笛奏出两小节动机，竖琴伴奏，宝思兰鼓加入。"
+    },
+    {
+      "id": "A2",
+      "name": "A′ 段",
+      "bars": 8,
+      "start_bar": 10,
+      "start_beat": 30.0,
+      "duration_beats": 24.0,
+      "energy": 0.74,
+      "description": "动机变奏：锡笛抬高音区、加花回应，竖琴保持伴奏，宝思兰鼓节奏加密。"
+    },
+    {
+      "id": "B",
+      "name": "B 段",
+      "bars": 4,
+      "start_bar": 18,
+      "start_beat": 54.0,
+      "duration_beats": 12.0,
+      "energy": 0.86,
+      "description": "对比段：和声转为 Bm–G–D–A；锡笛换用新动机，音区与节奏形成对比；竖琴把和声铺满；宝思兰鼓推到最饱满。"
+    },
+    {
+      "id": "A3",
+      "name": "A″ 段",
+      "bars": 8,
+      "start_bar": 22,
+      "start_beat": 66.0,
+      "duration_beats": 24.0,
+      "energy": 0.92,
+      "description": "回归段：锡笛再现动机，全编制加厚，竖琴叠加声部，宝思兰鼓最饱满。"
+    },
+    {
+      "id": "outro",
+      "name": "尾奏",
+      "bars": 2,
+      "start_bar": 30,
+      "start_beat": 90.0,
+      "duration_beats": 6.0,
+      "energy": 0.4,
+      "description": "尾奏：锡笛以动机片段收束在 D 和弦，竖琴渐弱，宝思兰鼓轻轻收尾。"
+    }
+  ],
+  "total_beats": 96.0,
+  "motif": {
+    "name": "山丘上的灯",
+    "description": "两小节动机「山丘上的灯」：F#5、F#5、G5、A5、F#5、F#5…，节奏为 0.5-0.5-0.5-0.5-0.5-0.5-0.5-0.5-0.5-1.5（共 10 个音、6 拍）。A 段以它开头，A′ 段变奏，B 段另起新动机，A″ 段回归加厚。",
+    "notes": [
+      {
+        "pitch": 78,
+        "name": "F#5",
+        "beats": 0.5
+      },
+      {
+        "pitch": 78,
+        "name": "F#5",
+        "beats": 0.5
+      },
+      {
+        "pitch": 79,
+        "name": "G5",
+        "beats": 0.5
+      },
+      {
+        "pitch": 81,
+        "name": "A5",
+        "beats": 0.5
+      },
+      {
+        "pitch": 78,
+        "name": "F#5",
+        "beats": 0.5
+      },
+      {
+        "pitch": 78,
+        "name": "F#5",
+        "beats": 0.5
+      },
+      {
+        "pitch": 79,
+        "name": "G5",
+        "beats": 0.5
+      },
+      {
+        "pitch": 81,
+        "name": "A5",
+        "beats": 0.5
+      },
+      {
+        "pitch": 81,
+        "name": "A5",
+        "beats": 0.5
+      },
+      {
+        "pitch": 79,
+        "name": "G5",
+        "beats": 1.5
+      }
+    ]
+  },
+  "rhythm_pattern": {
+    "name": "轻快六八拍",
+    "description": "6/8 拍，以八分音符（半拍）为网格：每小节六个八分音符，重音落在第 1 个和第 4 个八分音符上，像轻轻摇晃的舞步。",
+    "pattern": [
+      "0.5",
+      "0.5",
+      "0.5",
+      "0.5",
+      "0.5",
+      "0.5",
+      "0.5",
+      "0.5",
+      "0.5",
+      "1.5"
+    ]
+  },
+  "chords": [
+    {
+      "bar": 0,
+      "beat": 0.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 1,
+      "beat": 3.0,
+      "duration_beats": 3.0,
+      "symbol": "G",
+      "name": "G 大三和弦",
+      "notes": [
+        55,
+        59,
+        62
+      ]
+    },
+    {
+      "bar": 2,
+      "beat": 6.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 3,
+      "beat": 9.0,
+      "duration_beats": 3.0,
+      "symbol": "G",
+      "name": "G 大三和弦",
+      "notes": [
+        55,
+        59,
+        62
+      ]
+    },
+    {
+      "bar": 4,
+      "beat": 12.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 5,
+      "beat": 15.0,
+      "duration_beats": 3.0,
+      "symbol": "A",
+      "name": "A 大三和弦",
+      "notes": [
+        57,
+        61,
+        64
+      ]
+    },
+    {
+      "bar": 6,
+      "beat": 18.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 7,
+      "beat": 21.0,
+      "duration_beats": 3.0,
+      "symbol": "G",
+      "name": "G 大三和弦",
+      "notes": [
+        55,
+        59,
+        62
+      ]
+    },
+    {
+      "bar": 8,
+      "beat": 24.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 9,
+      "beat": 27.0,
+      "duration_beats": 3.0,
+      "symbol": "A",
+      "name": "A 大三和弦",
+      "notes": [
+        57,
+        61,
+        64
+      ]
+    },
+    {
+      "bar": 10,
+      "beat": 30.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 11,
+      "beat": 33.0,
+      "duration_beats": 3.0,
+      "symbol": "G",
+      "name": "G 大三和弦",
+      "notes": [
+        55,
+        59,
+        62
+      ]
+    },
+    {
+      "bar": 12,
+      "beat": 36.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 13,
+      "beat": 39.0,
+      "duration_beats": 3.0,
+      "symbol": "A",
+      "name": "A 大三和弦",
+      "notes": [
+        57,
+        61,
+        64
+      ]
+    },
+    {
+      "bar": 14,
+      "beat": 42.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 15,
+      "beat": 45.0,
+      "duration_beats": 3.0,
+      "symbol": "G",
+      "name": "G 大三和弦",
+      "notes": [
+        55,
+        59,
+        62
+      ]
+    },
+    {
+      "bar": 16,
+      "beat": 48.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 17,
+      "beat": 51.0,
+      "duration_beats": 3.0,
+      "symbol": "A",
+      "name": "A 大三和弦",
+      "notes": [
+        57,
+        61,
+        64
+      ]
+    },
+    {
+      "bar": 18,
+      "beat": 54.0,
+      "duration_beats": 3.0,
+      "symbol": "Bm",
+      "name": "B 小三和弦",
+      "notes": [
+        59,
+        62,
+        66
+      ]
+    },
+    {
+      "bar": 19,
+      "beat": 57.0,
+      "duration_beats": 3.0,
+      "symbol": "G",
+      "name": "G 大三和弦",
+      "notes": [
+        55,
+        59,
+        62
+      ]
+    },
+    {
+      "bar": 20,
+      "beat": 60.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 21,
+      "beat": 63.0,
+      "duration_beats": 3.0,
+      "symbol": "A",
+      "name": "A 大三和弦",
+      "notes": [
+        57,
+        61,
+        64
+      ]
+    },
+    {
+      "bar": 22,
+      "beat": 66.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 23,
+      "beat": 69.0,
+      "duration_beats": 3.0,
+      "symbol": "G",
+      "name": "G 大三和弦",
+      "notes": [
+        55,
+        59,
+        62
+      ]
+    },
+    {
+      "bar": 24,
+      "beat": 72.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 25,
+      "beat": 75.0,
+      "duration_beats": 3.0,
+      "symbol": "A",
+      "name": "A 大三和弦",
+      "notes": [
+        57,
+        61,
+        64
+      ]
+    },
+    {
+      "bar": 26,
+      "beat": 78.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 27,
+      "beat": 81.0,
+      "duration_beats": 3.0,
+      "symbol": "G",
+      "name": "G 大三和弦",
+      "notes": [
+        55,
+        59,
+        62
+      ]
+    },
+    {
+      "bar": 28,
+      "beat": 84.0,
+      "duration_beats": 3.0,
+      "symbol": "A",
+      "name": "A 大三和弦",
+      "notes": [
+        57,
+        61,
+        64
+      ]
+    },
+    {
+      "bar": 29,
+      "beat": 87.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    },
+    {
+      "bar": 30,
+      "beat": 90.0,
+      "duration_beats": 3.0,
+      "symbol": "A",
+      "name": "A 大三和弦",
+      "notes": [
+        57,
+        61,
+        64
+      ]
+    },
+    {
+      "bar": 31,
+      "beat": 93.0,
+      "duration_beats": 3.0,
+      "symbol": "D",
+      "name": "D 大三和弦",
+      "notes": [
+        50,
+        54,
+        57
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "lead_tin_whistle",
+      "name": "主旋律 · 锡笛",
+      "role": "lead",
+      "instrument_id": "tin_whistle",
+      "instrument": "锡笛",
+      "kind": "melodic",
+      "channel": 0,
+      "program": 78,
+      "gain": 0.92,
+      "pan": 0.06,
+      "notes": [
+        {
+          "start": 6.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 96,
+          "section": "A"
+        },
+        {
+          "start": 6.5,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 7.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 7.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 96,
+          "section": "A"
+        },
+        {
+          "start": 8.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 8.5,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 9.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 96,
+          "section": "A"
+        },
+        {
+          "start": 9.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 10.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 10.5,
+          "dur": 1.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 96,
+          "section": "A"
+        },
+        {
+          "start": 12.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 96,
+          "section": "A"
+        },
+        {
+          "start": 12.5,
+          "dur": 0.5,
+          "pitch": 76,
+          "name": "E5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 13.0,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 13.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 96,
+          "section": "A"
+        },
+        {
+          "start": 14.0,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 14.5,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 15.0,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 96,
+          "section": "A"
+        },
+        {
+          "start": 15.5,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 16.0,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 16.5,
+          "dur": 1.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 98,
+          "section": "A"
+        },
+        {
+          "start": 18.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 96,
+          "section": "A"
+        },
+        {
+          "start": 18.5,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 19.0,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 19.5,
+          "dur": 0.5,
+          "pitch": 86,
+          "name": "D6",
+          "vel": 96,
+          "section": "A"
+        },
+        {
+          "start": 20.0,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 20.5,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 21.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 96,
+          "section": "A"
+        },
+        {
+          "start": 21.5,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 22.0,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 22.5,
+          "dur": 1.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 98,
+          "section": "A"
+        },
+        {
+          "start": 24.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 96,
+          "section": "A"
+        },
+        {
+          "start": 24.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 25.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 25.5,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 96,
+          "section": "A"
+        },
+        {
+          "start": 26.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 26.5,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 27.0,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 96,
+          "section": "A"
+        },
+        {
+          "start": 27.5,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 28.0,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 93,
+          "section": "A"
+        },
+        {
+          "start": 28.5,
+          "dur": 1.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 98,
+          "section": "A"
+        },
+        {
+          "start": 30.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 100,
+          "section": "A2"
+        },
+        {
+          "start": 30.5,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 31.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 31.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 100,
+          "section": "A2"
+        },
+        {
+          "start": 32.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 32.5,
+          "dur": 0.5,
+          "pitch": 76,
+          "name": "E5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 33.0,
+          "dur": 0.5,
+          "pitch": 74,
+          "name": "D5",
+          "vel": 100,
+          "section": "A2"
+        },
+        {
+          "start": 33.5,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 34.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 34.5,
+          "dur": 1.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 102,
+          "section": "A2"
+        },
+        {
+          "start": 36.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 100,
+          "section": "A2"
+        },
+        {
+          "start": 36.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 37.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 37.5,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 100,
+          "section": "A2"
+        },
+        {
+          "start": 38.0,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 38.5,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 39.0,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 100,
+          "section": "A2"
+        },
+        {
+          "start": 39.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 40.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 40.5,
+          "dur": 1.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 102,
+          "section": "A2"
+        },
+        {
+          "start": 42.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 100,
+          "section": "A2"
+        },
+        {
+          "start": 42.5,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 43.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 43.5,
+          "dur": 0.5,
+          "pitch": 74,
+          "name": "D5",
+          "vel": 100,
+          "section": "A2"
+        },
+        {
+          "start": 44.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 44.5,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 45.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 100,
+          "section": "A2"
+        },
+        {
+          "start": 45.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 46.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 46.5,
+          "dur": 1.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 102,
+          "section": "A2"
+        },
+        {
+          "start": 48.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 100,
+          "section": "A2"
+        },
+        {
+          "start": 48.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 49.0,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 49.5,
+          "dur": 0.5,
+          "pitch": 86,
+          "name": "D6",
+          "vel": 100,
+          "section": "A2"
+        },
+        {
+          "start": 50.0,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 50.5,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 51.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 100,
+          "section": "A2"
+        },
+        {
+          "start": 51.5,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 52.0,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 97,
+          "section": "A2"
+        },
+        {
+          "start": 52.5,
+          "dur": 1.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 102,
+          "section": "A2"
+        },
+        {
+          "start": 54.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 105,
+          "section": "B"
+        },
+        {
+          "start": 54.5,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 96,
+          "section": "B"
+        },
+        {
+          "start": 55.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 102,
+          "section": "B"
+        },
+        {
+          "start": 55.5,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 105,
+          "section": "B"
+        },
+        {
+          "start": 56.0,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 102,
+          "section": "B"
+        },
+        {
+          "start": 56.5,
+          "dur": 0.5,
+          "pitch": 86,
+          "name": "D6",
+          "vel": 102,
+          "section": "B"
+        },
+        {
+          "start": 57.0,
+          "dur": 0.5,
+          "pitch": 86,
+          "name": "D6",
+          "vel": 105,
+          "section": "B"
+        },
+        {
+          "start": 57.5,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 102,
+          "section": "B"
+        },
+        {
+          "start": 58.0,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 96,
+          "section": "B"
+        },
+        {
+          "start": 58.5,
+          "dur": 1.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 107,
+          "section": "B"
+        },
+        {
+          "start": 60.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 105,
+          "section": "B"
+        },
+        {
+          "start": 60.5,
+          "dur": 0.5,
+          "pitch": 76,
+          "name": "E5",
+          "vel": 96,
+          "section": "B"
+        },
+        {
+          "start": 61.0,
+          "dur": 0.5,
+          "pitch": 74,
+          "name": "D5",
+          "vel": 102,
+          "section": "B"
+        },
+        {
+          "start": 61.5,
+          "dur": 0.5,
+          "pitch": 86,
+          "name": "D6",
+          "vel": 105,
+          "section": "B"
+        },
+        {
+          "start": 62.0,
+          "dur": 0.5,
+          "pitch": 76,
+          "name": "E5",
+          "vel": 102,
+          "section": "B"
+        },
+        {
+          "start": 62.5,
+          "dur": 0.5,
+          "pitch": 74,
+          "name": "D5",
+          "vel": 102,
+          "section": "B"
+        },
+        {
+          "start": 63.0,
+          "dur": 0.5,
+          "pitch": 76,
+          "name": "E5",
+          "vel": 105,
+          "section": "B"
+        },
+        {
+          "start": 63.5,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 102,
+          "section": "B"
+        },
+        {
+          "start": 64.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 96,
+          "section": "B"
+        },
+        {
+          "start": 64.5,
+          "dur": 1.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 107,
+          "section": "B"
+        },
+        {
+          "start": 66.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 107,
+          "section": "A3"
+        },
+        {
+          "start": 66.5,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 67.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 67.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 107,
+          "section": "A3"
+        },
+        {
+          "start": 68.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 68.5,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 69.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 107,
+          "section": "A3"
+        },
+        {
+          "start": 69.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 70.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 70.5,
+          "dur": 1.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 107,
+          "section": "A3"
+        },
+        {
+          "start": 72.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 107,
+          "section": "A3"
+        },
+        {
+          "start": 72.5,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 73.0,
+          "dur": 0.5,
+          "pitch": 74,
+          "name": "D5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 73.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 107,
+          "section": "A3"
+        },
+        {
+          "start": 74.0,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 74.5,
+          "dur": 0.5,
+          "pitch": 86,
+          "name": "D6",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 75.0,
+          "dur": 0.5,
+          "pitch": 76,
+          "name": "E5",
+          "vel": 107,
+          "section": "A3"
+        },
+        {
+          "start": 75.5,
+          "dur": 0.5,
+          "pitch": 74,
+          "name": "D5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 76.0,
+          "dur": 0.5,
+          "pitch": 85,
+          "name": "C#6",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 76.5,
+          "dur": 1.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 109,
+          "section": "A3"
+        },
+        {
+          "start": 78.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 107,
+          "section": "A3"
+        },
+        {
+          "start": 78.5,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 79.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 79.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 107,
+          "section": "A3"
+        },
+        {
+          "start": 80.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 80.5,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 81.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 107,
+          "section": "A3"
+        },
+        {
+          "start": 81.5,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 82.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 82.5,
+          "dur": 1.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 109,
+          "section": "A3"
+        },
+        {
+          "start": 84.0,
+          "dur": 0.5,
+          "pitch": 76,
+          "name": "E5",
+          "vel": 107,
+          "section": "A3"
+        },
+        {
+          "start": 84.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 85.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 85.5,
+          "dur": 0.5,
+          "pitch": 76,
+          "name": "E5",
+          "vel": 107,
+          "section": "A3"
+        },
+        {
+          "start": 86.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 86.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 87.0,
+          "dur": 0.5,
+          "pitch": 86,
+          "name": "D6",
+          "vel": 107,
+          "section": "A3"
+        },
+        {
+          "start": 87.5,
+          "dur": 0.5,
+          "pitch": 83,
+          "name": "B5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 88.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 104,
+          "section": "A3"
+        },
+        {
+          "start": 88.5,
+          "dur": 1.5,
+          "pitch": 74,
+          "name": "D5",
+          "vel": 109,
+          "section": "A3"
+        },
+        {
+          "start": 90.0,
+          "dur": 0.5,
+          "pitch": 76,
+          "name": "E5",
+          "vel": 85,
+          "section": "outro"
+        },
+        {
+          "start": 90.5,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 82,
+          "section": "outro"
+        },
+        {
+          "start": 91.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 82,
+          "section": "outro"
+        },
+        {
+          "start": 91.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 85,
+          "section": "outro"
+        },
+        {
+          "start": 92.0,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 82,
+          "section": "outro"
+        },
+        {
+          "start": 92.5,
+          "dur": 0.5,
+          "pitch": 81,
+          "name": "A5",
+          "vel": 82,
+          "section": "outro"
+        },
+        {
+          "start": 93.0,
+          "dur": 0.5,
+          "pitch": 78,
+          "name": "F#5",
+          "vel": 85,
+          "section": "outro"
+        },
+        {
+          "start": 93.5,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 82,
+          "section": "outro"
+        },
+        {
+          "start": 94.0,
+          "dur": 0.5,
+          "pitch": 79,
+          "name": "G5",
+          "vel": 82,
+          "section": "outro"
+        },
+        {
+          "start": 94.5,
+          "dur": 1.5,
+          "pitch": 74,
+          "name": "D5",
+          "vel": 87,
+          "section": "outro"
+        }
+      ]
+    },
+    {
+      "id": "harmony_harp",
+      "name": "伴奏 · 竖琴",
+      "role": "harmony",
+      "instrument_id": "harp",
+      "instrument": "竖琴",
+      "kind": "melodic",
+      "channel": 1,
+      "program": 46,
+      "gain": 0.62,
+      "pan": -0.22,
+      "notes": [
+        {
+          "start": 0.0,
+          "dur": 1.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 69,
+          "section": "intro"
+        },
+        {
+          "start": 1.5,
+          "dur": 1.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 69,
+          "section": "intro"
+        },
+        {
+          "start": 3.0,
+          "dur": 1.5,
+          "pitch": 55,
+          "name": "G3",
+          "vel": 69,
+          "section": "intro"
+        },
+        {
+          "start": 4.5,
+          "dur": 1.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 69,
+          "section": "intro"
+        },
+        {
+          "start": 6.0,
+          "dur": 0.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 6.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 7.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 7.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 8.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 8.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 9.0,
+          "dur": 0.5,
+          "pitch": 55,
+          "name": "G3",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 9.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 10.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 10.5,
+          "dur": 0.5,
+          "pitch": 67,
+          "name": "G4",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 11.0,
+          "dur": 0.5,
+          "pitch": 67,
+          "name": "G4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 11.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 12.0,
+          "dur": 0.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 12.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 13.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 13.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 14.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 14.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 15.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 15.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 16.0,
+          "dur": 0.5,
+          "pitch": 69,
+          "name": "A4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 16.5,
+          "dur": 0.5,
+          "pitch": 69,
+          "name": "A4",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 17.0,
+          "dur": 0.5,
+          "pitch": 64,
+          "name": "E4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 17.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 18.0,
+          "dur": 0.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 18.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 19.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 19.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 20.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 20.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 21.0,
+          "dur": 0.5,
+          "pitch": 55,
+          "name": "G3",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 21.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 22.0,
+          "dur": 0.5,
+          "pitch": 67,
+          "name": "G4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 22.5,
+          "dur": 0.5,
+          "pitch": 67,
+          "name": "G4",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 23.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 23.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 24.0,
+          "dur": 0.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 24.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 25.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 25.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 26.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 26.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 27.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 27.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 28.0,
+          "dur": 0.5,
+          "pitch": 69,
+          "name": "A4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 28.5,
+          "dur": 0.5,
+          "pitch": 69,
+          "name": "A4",
+          "vel": 76,
+          "section": "A"
+        },
+        {
+          "start": 29.0,
+          "dur": 0.5,
+          "pitch": 64,
+          "name": "E4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 29.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 69,
+          "section": "A"
+        },
+        {
+          "start": 30.0,
+          "dur": 0.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 30.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 31.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 31.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 32.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 32.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 33.0,
+          "dur": 0.5,
+          "pitch": 55,
+          "name": "G3",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 33.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 34.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 34.5,
+          "dur": 0.5,
+          "pitch": 67,
+          "name": "G4",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 35.0,
+          "dur": 0.5,
+          "pitch": 67,
+          "name": "G4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 35.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 36.0,
+          "dur": 0.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 36.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 37.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 37.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 38.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 38.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 39.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 39.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 40.0,
+          "dur": 0.5,
+          "pitch": 64,
+          "name": "E4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 40.5,
+          "dur": 0.5,
+          "pitch": 69,
+          "name": "A4",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 41.0,
+          "dur": 0.5,
+          "pitch": 69,
+          "name": "A4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 41.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 42.0,
+          "dur": 0.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 42.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 43.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 43.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 44.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 44.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 45.0,
+          "dur": 0.5,
+          "pitch": 55,
+          "name": "G3",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 45.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 46.0,
+          "dur": 0.5,
+          "pitch": 67,
+          "name": "G4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 46.5,
+          "dur": 0.5,
+          "pitch": 67,
+          "name": "G4",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 47.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 47.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 48.0,
+          "dur": 0.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 48.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 49.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 49.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 50.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 50.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 51.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 51.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 52.0,
+          "dur": 0.5,
+          "pitch": 64,
+          "name": "E4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 52.5,
+          "dur": 0.5,
+          "pitch": 69,
+          "name": "A4",
+          "vel": 78,
+          "section": "A2"
+        },
+        {
+          "start": 53.0,
+          "dur": 0.5,
+          "pitch": 64,
+          "name": "E4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 53.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 71,
+          "section": "A2"
+        },
+        {
+          "start": 54.0,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 82,
+          "section": "B"
+        },
+        {
+          "start": 54.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 55.0,
+          "dur": 0.5,
+          "pitch": 66,
+          "name": "F#4",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 55.5,
+          "dur": 0.5,
+          "pitch": 71,
+          "name": "B4",
+          "vel": 82,
+          "section": "B"
+        },
+        {
+          "start": 56.0,
+          "dur": 0.5,
+          "pitch": 66,
+          "name": "F#4",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 56.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 57.0,
+          "dur": 0.5,
+          "pitch": 55,
+          "name": "G3",
+          "vel": 82,
+          "section": "B"
+        },
+        {
+          "start": 57.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 58.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 58.5,
+          "dur": 0.5,
+          "pitch": 67,
+          "name": "G4",
+          "vel": 82,
+          "section": "B"
+        },
+        {
+          "start": 59.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 59.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 60.0,
+          "dur": 0.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 82,
+          "section": "B"
+        },
+        {
+          "start": 60.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 61.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 61.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 82,
+          "section": "B"
+        },
+        {
+          "start": 62.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 62.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 63.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 82,
+          "section": "B"
+        },
+        {
+          "start": 63.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 64.0,
+          "dur": 0.5,
+          "pitch": 69,
+          "name": "A4",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 64.5,
+          "dur": 0.5,
+          "pitch": 69,
+          "name": "A4",
+          "vel": 82,
+          "section": "B"
+        },
+        {
+          "start": 65.0,
+          "dur": 0.5,
+          "pitch": 64,
+          "name": "E4",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 65.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 75,
+          "section": "B"
+        },
+        {
+          "start": 66.0,
+          "dur": 0.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 66.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 67.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 67.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 68.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 68.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 69.0,
+          "dur": 0.5,
+          "pitch": 55,
+          "name": "G3",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 69.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 70.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 70.5,
+          "dur": 0.5,
+          "pitch": 67,
+          "name": "G4",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 71.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 71.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 72.0,
+          "dur": 0.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 72.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 73.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 73.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 74.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 74.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 75.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 75.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 76.0,
+          "dur": 0.5,
+          "pitch": 64,
+          "name": "E4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 76.5,
+          "dur": 0.5,
+          "pitch": 69,
+          "name": "A4",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 77.0,
+          "dur": 0.5,
+          "pitch": 64,
+          "name": "E4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 77.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 78.0,
+          "dur": 0.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 78.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 79.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 79.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 80.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 80.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 81.0,
+          "dur": 0.5,
+          "pitch": 55,
+          "name": "G3",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 81.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 82.0,
+          "dur": 0.5,
+          "pitch": 67,
+          "name": "G4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 82.5,
+          "dur": 0.5,
+          "pitch": 67,
+          "name": "G4",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 83.0,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 83.5,
+          "dur": 0.5,
+          "pitch": 59,
+          "name": "B3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 84.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 84.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 85.0,
+          "dur": 0.5,
+          "pitch": 64,
+          "name": "E4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 85.5,
+          "dur": 0.5,
+          "pitch": 69,
+          "name": "A4",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 86.0,
+          "dur": 0.5,
+          "pitch": 64,
+          "name": "E4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 86.5,
+          "dur": 0.5,
+          "pitch": 61,
+          "name": "C#4",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 87.0,
+          "dur": 0.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 87.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 88.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 88.5,
+          "dur": 0.5,
+          "pitch": 62,
+          "name": "D4",
+          "vel": 84,
+          "section": "A3"
+        },
+        {
+          "start": 89.0,
+          "dur": 0.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 89.5,
+          "dur": 0.5,
+          "pitch": 54,
+          "name": "F#3",
+          "vel": 77,
+          "section": "A3"
+        },
+        {
+          "start": 90.0,
+          "dur": 1.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 68,
+          "section": "outro"
+        },
+        {
+          "start": 91.5,
+          "dur": 1.5,
+          "pitch": 64,
+          "name": "E4",
+          "vel": 68,
+          "section": "outro"
+        },
+        {
+          "start": 93.0,
+          "dur": 1.5,
+          "pitch": 50,
+          "name": "D3",
+          "vel": 68,
+          "section": "outro"
+        },
+        {
+          "start": 94.5,
+          "dur": 1.5,
+          "pitch": 57,
+          "name": "A3",
+          "vel": 68,
+          "section": "outro"
+        }
+      ]
+    },
+    {
+      "id": "rhythm_bodhran",
+      "name": "节奏 · 宝思兰鼓",
+      "role": "rhythm",
+      "instrument_id": "bodhran",
+      "instrument": "宝思兰鼓",
+      "kind": "percussion",
+      "channel": 9,
+      "program": 0,
+      "gain": 0.7,
+      "pan": 0.12,
+      "notes": [
+        {
+          "start": 6.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 7.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 6.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 8.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 9.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 10.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 9.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 11.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 12.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 13.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 12.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 14.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 15.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 16.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 15.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 17.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 18.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 19.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 18.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 20.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 21.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 22.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 21.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 23.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 24.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 25.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 24.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 26.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 27.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 28.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 92,
+          "section": "A"
+        },
+        {
+          "start": 27.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 29.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 78,
+          "section": "A"
+        },
+        {
+          "start": 29.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 74,
+          "section": "A"
+        },
+        {
+          "start": 30.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 31.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 30.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 32.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 33.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 34.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 33.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 35.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 36.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 37.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 36.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 38.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 39.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 40.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 39.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 41.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 42.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 43.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 42.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 44.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 45.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 46.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 45.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 47.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 48.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 49.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 48.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 50.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 51.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 52.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 95,
+          "section": "A2"
+        },
+        {
+          "start": 51.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 53.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 81,
+          "section": "A2"
+        },
+        {
+          "start": 53.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 77,
+          "section": "A2"
+        },
+        {
+          "start": 54.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 99,
+          "section": "B"
+        },
+        {
+          "start": 55.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 99,
+          "section": "B"
+        },
+        {
+          "start": 54.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 85,
+          "section": "B"
+        },
+        {
+          "start": 56.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 85,
+          "section": "B"
+        },
+        {
+          "start": 55.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 93,
+          "section": "B"
+        },
+        {
+          "start": 56.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 93,
+          "section": "B"
+        },
+        {
+          "start": 57.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 99,
+          "section": "B"
+        },
+        {
+          "start": 58.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 99,
+          "section": "B"
+        },
+        {
+          "start": 57.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 85,
+          "section": "B"
+        },
+        {
+          "start": 59.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 85,
+          "section": "B"
+        },
+        {
+          "start": 58.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 93,
+          "section": "B"
+        },
+        {
+          "start": 59.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 93,
+          "section": "B"
+        },
+        {
+          "start": 60.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 99,
+          "section": "B"
+        },
+        {
+          "start": 61.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 99,
+          "section": "B"
+        },
+        {
+          "start": 60.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 85,
+          "section": "B"
+        },
+        {
+          "start": 62.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 85,
+          "section": "B"
+        },
+        {
+          "start": 61.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 93,
+          "section": "B"
+        },
+        {
+          "start": 62.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 93,
+          "section": "B"
+        },
+        {
+          "start": 63.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 99,
+          "section": "B"
+        },
+        {
+          "start": 64.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 99,
+          "section": "B"
+        },
+        {
+          "start": 63.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 85,
+          "section": "B"
+        },
+        {
+          "start": 65.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 85,
+          "section": "B"
+        },
+        {
+          "start": 64.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 93,
+          "section": "B"
+        },
+        {
+          "start": 65.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 93,
+          "section": "B"
+        },
+        {
+          "start": 66.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 67.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 66.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 68.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 67.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 68.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 69.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 70.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 69.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 71.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 70.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 71.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 72.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 73.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 72.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 74.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 73.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 74.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 75.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 76.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 75.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 77.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 76.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 77.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 78.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 79.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 78.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 80.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 79.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 80.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 81.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 82.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 81.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 83.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 82.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 83.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 84.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 85.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 84.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 86.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 85.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 86.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 87.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 88.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 101,
+          "section": "A3"
+        },
+        {
+          "start": 87.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 89.5,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 87,
+          "section": "A3"
+        },
+        {
+          "start": 88.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 89.0,
+          "dur": 0.25,
+          "pitch": 38,
+          "name": "tek",
+          "vel": 95,
+          "section": "A3"
+        },
+        {
+          "start": 90.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 84,
+          "section": "outro"
+        },
+        {
+          "start": 91.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 84,
+          "section": "outro"
+        },
+        {
+          "start": 93.0,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 84,
+          "section": "outro"
+        },
+        {
+          "start": 94.5,
+          "dur": 0.25,
+          "pitch": 36,
+          "name": "dum",
+          "vel": 84,
+          "section": "outro"
+        }
+      ]
+    }
+  ],
+  "cover": {
+    "image": "cover.png",
+    "prompt": "Square album cover art, Celtic Folk, misty green hills, rain, warm lantern, celtic knot motif, rainy night, warm, nostalgic atmosphere, inspired by the title \"雨夜·锡笛\", cinematic lighting, rich texture, high detail, no text, no letters, no watermark",
+    "palette": [
+      "#1d3b2f",
+      "#e8d8b0",
+      "#c9823b",
+      "#7fb3a3"
+    ],
+    "scene": "misty green hills, rain, warm lantern, celtic knot motif",
+    "tagline": "雨夜、温暖、怀旧。风从海上来，锡笛与竖琴的对话"
+  },
+  "suno": {
+    "style_prompt": "Celtic folk, tin whistle, harp, bodhran, warm, rainy night, nostalgic, 96 BPM, instrumental",
+    "lyrics": "[Instrumental]",
+    "exclude": "vocals, heavy drums, distorted guitar, electronic beats"
+  },
+  "revision": {
+    "count": 0,
+    "history": []
+  },
+  "section_seeds": {
+    "intro": 7379431080413062344,
+    "A": 9828360989269633928,
+    "A2": 17731159296629385022,
+    "B": 5567092941160863952,
+    "A3": 7838016657098349213,
+    "outro": 16506256458956449688
+  },
+  "motif_seed": 20261218,
+  "used_titles": [
+    "雨夜·锡笛"
+  ]
+}

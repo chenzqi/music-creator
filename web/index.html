@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="谱梦师 MuseSmith：面向零基础用户的 AI 编曲制作陪练。选曲风、乐器与情绪，Agent 制定计划、作曲、校验、渲染、做封面并打包成可试听的单曲制作包，还能用一句话继续修改。">
+  <meta name="theme-color" content="#f2ebde">
+  <title>谱梦师 MuseSmith · AI 编曲制作陪练</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231d3b2f'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23f3ecdf' stroke-opacity='.28' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23c05f38'/%3E%3Ccircle cx='32' cy='32' r='2.6' fill='%23f3ecdf'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body data-view="studio">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <!-- 顶部印刷风细条 -->
+  <div class="topline" aria-hidden="true">
+    <div class="container topline-inner">
+      <span class="topline-left">MUSESMITH RECORDS <i>·</i> VOL. 01</span>
+      <span class="topline-mid">把一句想法，做成一整首歌</span>
+      <span class="topline-right">AI 编曲制作陪练 <i>·</i> 单曲制作包</span>
+    </div>
+  </div>
+
+  <!-- 报头 / 导航 -->
+  <header class="masthead" id="masthead">
+    <div class="container masthead-inner">
+      <a class="brand" href="#studio" id="brandLink" aria-label="谱梦师 MuseSmith · 回到制作台">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="38" height="38">
+            <circle cx="24" cy="24" r="23" fill="#1c2b24"/>
+            <circle cx="24" cy="24" r="17.5" fill="none" stroke="#f3ecdf" stroke-opacity=".26" stroke-width="1"/>
+            <circle cx="24" cy="24" r="13.2" fill="none" stroke="#f3ecdf" stroke-opacity=".22" stroke-width="1"/>
+            <circle cx="24" cy="24" r="9" fill="none" stroke="#f3ecdf" stroke-opacity=".18" stroke-width="1"/>
+            <path d="M24 7.5a16.5 16.5 0 0 1 14.6 9" fill="none" stroke="#f3ecdf" stroke-opacity=".5" stroke-width="1.2" stroke-linecap="round"/>
+            <circle cx="24" cy="24" r="5.6" fill="#c05f38"/>
+            <circle cx="24" cy="24" r="1.7" fill="#f3ecdf"/>
+          </svg>
+        </span>
+        <span class="brand-type">
+          <span class="brand-name">谱梦师<span class="brand-en">MuseSmith</span></span>
+          <span class="brand-tag">AI 编曲制作陪练</span>
+        </span>
+      </a>
+
+      <nav class="nav" id="mainNav" aria-label="主导航">
+        <a class="nav-link" href="#studio" data-view="studio"><span class="nav-idx">01</span>制作台</a>
+        <a class="nav-link" href="#styles" data-view="styles"><span class="nav-idx">02</span>风格图鉴</a>
+        <a class="nav-link" href="#learn" data-view="learn"><span class="nav-idx">03</span>音乐小课堂</a>
+        <a class="nav-link" href="#works" data-view="works"><span class="nav-idx">04</span>作品集</a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="mode-badge" id="modeBadge" type="button" title="查看当前运行模式与设置">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span id="modeBadgeText">本地规划模式</span>
+        </button>
+        <button class="icon-btn" id="openSettings" type="button" aria-label="打开设置" title="设置">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.2"/>
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="main">
+
+    <!-- ================= 制作台 ================= -->
+    <section class="view" id="view-studio" aria-label="制作台">
+
+      <!-- 欢迎态 -->
+      <section class="hero" id="studioHero" aria-labelledby="heroTitle">
+        <div class="container hero-inner">
+          <div class="hero-copy">
+            <p class="kicker"><span class="kicker-line" aria-hidden="true"></span>你的私人制作人，已就位</p>
+            <h1 class="hero-title" id="heroTitle">把一句想法，<br><span class="hero-em">做成一首</span>属于你的歌。</h1>
+            <p class="hero-lede">不懂乐理也没关系。选一个曲风、写下一句心情，我来写歌、试听、检查、做封面，再手把手教你把草稿做成自己的版本。</p>
+            <div class="hero-cta">
+              <button class="btn btn-primary btn-lg" id="heroStart" type="button">
+                开始创作
+                <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"/></svg>
+              </button>
+              <a class="btn btn-outline btn-lg" href="#styles">先逛逛风格图鉴</a>
+            </div>
+            <ul class="hero-meta" aria-label="产品特点">
+              <li>无需乐理</li>
+              <li>无需注册</li>
+              <li>作品留在本机</li>
+            </ul>
+          </div>
+
+          <div class="hero-art" aria-hidden="true">
+            <div class="hero-sleeve">
+              <div class="sleeve-top"><span>MUSESMITH RECORDS</span><span>SIDE A</span></div>
+              <div class="sleeve-title">你的第一首<br>单曲</div>
+              <svg class="sleeve-staff" viewBox="0 0 250 74" fill="none" aria-hidden="true">
+                <g stroke="#f3ecdf" stroke-opacity=".28" stroke-width=".8">
+                  <path d="M0 17h250M0 29h250M0 41h250M0 53h250M0 65h250"/>
+                </g>
+                <g fill="#f3ecdf">
+                  <ellipse cx="30" cy="57" rx="5" ry="3.5" transform="rotate(-22 30 57)"/><path d="M34.4 56V31" stroke="#f3ecdf" stroke-width="1.5"/>
+                  <ellipse cx="60" cy="40" rx="5" ry="3.5" transform="rotate(-22 60 40)"/><path d="M64.4 39V14" stroke="#f3ecdf" stroke-width="1.5"/>
+                  <ellipse cx="92" cy="46" rx="5" ry="3.5" transform="rotate(-22 92 46)"/><path d="M96.4 45V20" stroke="#f3ecdf" stroke-width="1.5"/>
+                  <ellipse cx="124" cy="28" rx="5" ry="3.5" transform="rotate(-22 124 28)"/><path d="M128.4 27V2" stroke="#f3ecdf" stroke-width="1.5"/>
+                  <ellipse cx="156" cy="40" rx="5" ry="3.5" transform="rotate(-22 156 40)"/><path d="M160.4 39V14" stroke="#f3ecdf" stroke-width="1.5"/>
+                  <ellipse cx="188" cy="35" rx="5" ry="3.5" transform="rotate(-22 188 35)"/><path d="M192.4 34V9" stroke="#f3ecdf" stroke-width="1.5"/>
+                  <ellipse cx="220" cy="52" rx="5" ry="3.5" transform="rotate(-22 220 52)" fill="#e08a5c"/><path d="M224.4 51V26" stroke="#e08a5c" stroke-width="1.5"/>
+                </g>
+              </svg>
+              <div class="sleeve-foot"><span>33⅓ RPM · STEREO</span><span>NO. 0001</span></div>
+              <div class="sleeve-band"><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div class="hero-vinyl"><div class="hero-vinyl-label"><span>MUSESMITH</span><strong>谱梦师</strong><em>ORIGINAL</em></div></div>
+            <div class="hero-stamp"><span>从零开始</span><strong>也能成歌</strong><em>HANDMADE</em></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 三步说明 -->
+      <section class="steps-band" id="stepsBand" aria-label="使用三步">
+        <div class="container">
+          <ol class="steps">
+            <li>
+              <span class="step-no">01</span>
+              <div><h2>选曲风与乐器</h2><p>八种曲风、二十多件乐器，点几下就搭好编制；不知道选什么，就从一个灵感开始。</p></div>
+            </li>
+            <li>
+              <span class="step-no">02</span>
+              <div><h2>Agent 作曲试听</h2><p>写动机、排曲式、配和弦，边做边校验。计划、工具与修正过程全程可见。</p></div>
+            </li>
+            <li>
+              <span class="step-no">03</span>
+              <div><h2>下载制作包</h2><p>试听小样、分轨 MIDI、简谱、制作指南、封面与 Suno 提示词，一包带走。</p></div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 灵感卡 -->
+      <section class="inspiration" id="inspiration" aria-labelledby="inspirationTitle">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <p class="kicker">灵感速写 <i>/</i> SKETCHES</p>
+              <h2 class="section-title" id="inspirationTitle">不知道从哪开始？试试这四张</h2>
+            </div>
+            <p class="section-note">点一下，设定自动填好，制作人立刻开工。</p>
+          </div>
+          <div class="insp-grid" id="inspirationGrid" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- 工作区：左设定 + 右制作台 -->
+      <section class="workspace container" id="studioWorkspace" aria-label="创作工作区">
+        <aside class="settings-panel" id="settingsPanel" aria-labelledby="settingsTitle">
+          <header class="panel-head">
+            <div>
+              <p class="panel-kicker">01 <i>/</i> 创作设定</p>
+              <h2 class="panel-title" id="settingsTitle">今天想做什么歌？</h2>
+            </div>
+            <span class="panel-mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 24V8.5A2.5 2.5 0 0 1 7.5 6h11A2.5 2.5 0 0 1 21 8.5V24"/>
+                <path d="M21 12h4.5A1.5 1.5 0 0 1 27 13.5V26H5"/>
+                <path d="M9 11h8M9 15h5M9 19h8"/>
+              </svg>
+            </span>
+          </header>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <span class="field-label" id="styleLabel">曲风</span>
+              <span class="field-hint" id="styleHint">8 种风格</span>
+            </div>
+            <div class="style-grid" id="styleGrid" role="group" aria-labelledby="styleLabel"></div>
+            <div class="style-note" id="styleNote" aria-live="polite"></div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <span class="field-label" id="instLabel">乐器编制</span>
+              <span class="field-hint" id="instHint">建议 1–5 件</span>
+            </div>
+            <div class="inst-chips" id="instChips" role="group" aria-labelledby="instLabel"></div>
+            <p class="field-note" id="instNote" aria-live="polite"></p>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="moodInput">情绪与画面</label>
+            <input class="text-input" id="moodInput" type="text" maxlength="60" placeholder="例如：雨夜、温暖、怀旧" autocomplete="off">
+            <div class="mood-quick" id="moodQuick" role="group" aria-label="情绪快选"></div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" id="durLabel">时长</span>
+            <div class="seg" id="durationSeg" role="radiogroup" aria-labelledby="durLabel">
+              <label><input type="radio" name="duration" value="30"><span>30 秒</span></label>
+              <label><input type="radio" name="duration" value="45"><span>45 秒</span></label>
+              <label><input type="radio" name="duration" value="60" checked><span>60 秒</span></label>
+              <label><input type="radio" name="duration" value="90"><span>90 秒</span></label>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" id="cxLabel">编曲复杂度</span>
+            <div class="seg seg-2" id="complexitySeg" role="radiogroup" aria-labelledby="cxLabel">
+              <label><input type="radio" name="complexity" value="simple"><span>简单<em>旋律与织体更清爽</em></span></label>
+              <label><input type="radio" name="complexity" value="standard" checked><span>标准<em>段落层次更完整</em></span></label>
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-generate" id="generateBtn" type="button">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span id="generateBtnLabel">生成我的歌</span>
+            <svg class="btn-arrow" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"/></svg>
+          </button>
+          <p class="generate-note" id="generateNote">本地生成 · 无需联网 · 通常 10–30 秒</p>
+        </aside>
+
+        <div class="desk">
+          <section class="timeline-panel" id="timelinePanel" aria-labelledby="timelineTitle">
+            <header class="timeline-head">
+              <div>
+                <p class="panel-kicker">02 <i>/</i> 制作台</p>
+                <h2 class="panel-title" id="timelineTitle">制作过程</h2>
+              </div>
+              <div class="timeline-status" id="timelineStatus" aria-live="polite">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="timelineStatusText">制作台待命</span>
+              </div>
+            </header>
+            <div class="timeline-body" id="timelineBody" role="log" aria-label="制作过程事件流" tabindex="-1"></div>
+            <form class="ask-bar" id="askForm" autocomplete="off">
+              <label class="ask-label" for="askInput">
+                <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 9.5a6.5 6.5 0 0 1-6.5 6.5H4l-1.5 2v-8.5A6.5 6.5 0 0 1 9 3h1.5A6.5 6.5 0 0 1 17 9.5Z"/></svg>
+                问制作人
+              </label>
+              <div class="ask-row">
+                <input class="text-input" id="askInput" type="text" maxlength="300" placeholder="比如：动机是什么？为什么 B 段要更活泼？" aria-label="向制作人提问">
+                <button class="btn btn-ink btn-sm" id="askSend" type="submit">
+                  <span class="btn-spinner" aria-hidden="true"></span>
+                  <span class="btn-label">提问</span>
+                </button>
+              </div>
+              <p class="ask-note">不懂的术语、想改的地方都能问，回答会出现在上面的过程里。</p>
+            </form>
+          </section>
+
+          <div id="resultArea" class="result-area" aria-live="off"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ================= 风格图鉴 ================= -->
+    <section class="view" id="view-styles" aria-label="风格图鉴" hidden>
+      <div class="container">
+        <header class="view-head">
+          <div>
+            <p class="kicker"><span class="kicker-line" aria-hidden="true"></span>风格图鉴 <i>/</i> STYLE ATLAS</p>
+            <h1 class="view-title">八间曲风小屋</h1>
+            <p class="view-lede">从凯尔特的海岸到古埃及的沙丘，每间小屋都藏着一张色板、一段来历和一套写法。<br>挑一间喜欢的，把它变成你的下一首歌。</p>
+          </div>
+          <p class="view-aside"><strong>08</strong><span>种曲风<br>一张地图</span></p>
+        </header>
+        <nav class="atlas-index" id="stylesIndex" aria-label="曲风快速跳转"></nav>
+        <div class="style-atlas" id="stylesList" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ================= 音乐小课堂 ================= -->
+    <section class="view" id="view-learn" aria-label="音乐小课堂" hidden>
+      <div class="container">
+        <header class="view-head">
+          <div>
+            <p class="kicker"><span class="kicker-line" aria-hidden="true"></span>音乐小课堂 <i>/</i> LISTENING CLASS</p>
+            <h1 class="view-title" id="learnTitle">先听懂，再动手。</h1>
+            <p class="view-lede" id="learnIntro">正在整理讲义……</p>
+          </div>
+          <p class="view-aside"><strong>♫</strong><span>零基础<br>也能聊音乐</span></p>
+        </header>
+
+        <section class="learn-section" aria-labelledby="termsHead">
+          <div class="section-head">
+            <div>
+              <p class="kicker">术语卡 <i>/</i> GLOSSARY</p>
+              <h2 class="section-title" id="termsHead">先记住这几个词</h2>
+            </div>
+            <p class="section-note" id="termsCount">每张卡都按「人话解释 → 听个例子 → 在这里怎么用」来写。</p>
+          </div>
+          <div class="term-grid" id="termGrid" aria-live="polite"></div>
+        </section>
+
+        <section class="learn-section" aria-labelledby="mapHead">
+          <div class="section-head">
+            <div>
+              <p class="kicker">音乐地图 <i>/</i> THE MAP</p>
+              <h2 class="section-title" id="mapHead">世界音乐，一张地图</h2>
+            </div>
+            <p class="section-note">不追求背下来，先知道「它大概住在哪」。</p>
+          </div>
+          <div class="map-list" id="mapList" aria-live="polite"></div>
+        </section>
+
+        <aside class="learn-quote">
+          <div class="learn-quote-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="42" height="42"><circle cx="24" cy="24" r="23" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="1" opacity=".45"/><circle cx="24" cy="24" r="7" fill="currentColor"/><circle cx="24" cy="24" r="2" fill="#f3ecdf"/></svg>
+          </div>
+          <blockquote>
+            <p>音乐不是天赋，<br>是一门可以拆开来看的手艺。</p>
+            <cite>—— 谱梦师 · 给零基础的第一课</cite>
+          </blockquote>
+          <a class="btn btn-outline btn-light" href="#styles">去风格图鉴里听听看
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"/></svg>
+          </a>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= 作品集 ================= -->
+    <section class="view" id="view-works" aria-label="作品集" hidden>
+      <div class="container">
+        <header class="view-head">
+          <div>
+            <p class="kicker"><span class="kicker-line" aria-hidden="true"></span>作品集 <i>/</i> THE ARCHIVE</p>
+            <h1 class="view-title">你的单曲档案</h1>
+            <p class="view-lede">每一首歌都是一次完整的制作记录。点开任意一张，继续试听、下载，或者让它再改一版。</p>
+          </div>
+          <div class="view-head-actions">
+            <button class="btn btn-outline btn-sm" id="worksRefresh" type="button">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 6.5V3.2M16.5 6.5h-3.3M3.5 13.5v3.3M3.5 13.5h3.3"/><path d="M4.6 7.2A6.6 6.6 0 0 1 16.4 6.6M15.4 12.8A6.6 6.6 0 0 1 3.6 13.4"/></svg>
+              刷新档案
+            </button>
+          </div>
+        </header>
+        <div id="worksBody" aria-live="polite"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="footer-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="42" height="42"><circle cx="24" cy="24" r="23" fill="#f3ecdf"/><circle cx="24" cy="24" r="17" fill="none" stroke="#1c2b24" stroke-opacity=".3" stroke-width="1"/><circle cx="24" cy="24" r="12" fill="none" stroke="#1c2b24" stroke-opacity=".22" stroke-width="1"/><circle cx="24" cy="24" r="6" fill="#c05f38"/><circle cx="24" cy="24" r="1.8" fill="#f3ecdf"/></svg>
+        </span>
+        <div>
+          <p class="footer-name">谱梦师 <em>MuseSmith</em></p>
+          <p class="footer-tag">AI 编曲制作陪练 · 把想法做成歌</p>
+        </div>
+      </div>
+      <p class="footer-note">本地运行，灵感与作品都留在你的电脑上。开启大模型模式时，提示词会通过本机后端发送给你所配置的模型服务。</p>
+      <div class="footer-right">
+        <nav class="footer-nav" aria-label="页脚导航">
+          <a href="#studio">制作台</a>
+          <a href="#styles">风格图鉴</a>
+          <a href="#learn">音乐小课堂</a>
+          <a href="#works">作品集</a>
+        </nav>
+        <p class="footer-meta">MUSESMITH RECORDS <i>·</i> VOL. 01 <i>·</i> 课程作品</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= 设置弹窗 ================= -->
+  <dialog class="modal" id="settingsDialog" aria-labelledby="settingsDialogTitle">
+    <div class="modal-card">
+      <header class="modal-head">
+        <div>
+          <p class="kicker">设置 <i>/</i> SETTINGS</p>
+          <h2 id="settingsDialogTitle">让谁来当制作人？</h2>
+        </div>
+        <button class="icon-btn" id="closeSettings" type="button" aria-label="关闭设置">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <section class="mode-explain" aria-label="运行模式说明">
+          <div class="mode-cards">
+            <div class="mode-card" id="modeCardLocal">
+              <span class="mode-card-tag">默认</span>
+              <h3>本地规划模式</h3>
+              <p>内置规则制作人：无需联网、不花额度，流程完整、结果稳定。第一次体验和课堂演示，用这个就好。</p>
+            </div>
+            <div class="mode-card" id="modeCardLlm">
+              <span class="mode-card-tag">进阶</span>
+              <h3>大模型模式</h3>
+              <p>由你配置的 OpenAI 兼容模型做决策：更懂自然语言，修改更灵活。需要接口地址、模型名与 API Key。</p>
+            </div>
+          </div>
+          <p class="mode-current" id="settingsModeStatus" aria-live="polite"></p>
+        </section>
+
+        <section class="settings-form" aria-label="大模型接口配置">
+          <div class="settings-section-head">
+            <h3>大模型接口</h3>
+            <span>OpenAI 兼容 · Chat Completions</span>
+          </div>
+          <div class="preset-row" id="presetRow" role="group" aria-label="服务商预设"></div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="llmBase">接口地址 <span>Base URL</span></label>
+              <input id="llmBase" type="url" inputmode="url" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="field">
+              <label for="llmModel">模型 <span>Model</span></label>
+              <input id="llmModel" type="text" placeholder="gpt-4o-mini" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="field field-wide">
+              <label for="llmKey">API Key</label>
+              <div class="key-row">
+                <input id="llmKey" type="password" placeholder="sk-…（只保存在本机浏览器）" autocomplete="off" spellcheck="false">
+                <button class="key-toggle" id="keyToggle" type="button" aria-label="显示 API Key" aria-pressed="false" title="显示 / 隐藏 Key">
+                  <svg class="eye-open" viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 11S5.2 4.8 11 4.8 20.2 11 20.2 11 16.8 17.2 11 17.2 1.8 11 1.8 11Z"/><circle cx="11" cy="11" r="3"/></svg>
+                  <svg class="eye-closed" viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l16 16M9.2 5.1A9.7 9.7 0 0 1 11 4.8c5.8 0 9.2 6.2 9.2 6.2a17 17 0 0 1-3.1 4M6.2 6.6A16.6 16.6 0 0 0 1.8 11S5.2 17.2 11 17.2a9 9 0 0 0 4-.9"/><path d="M9.1 9.1a2.8 2.8 0 0 0 3.8 3.8"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <p class="field-help">接口地址填到 <code>/v1</code> 这一层即可，后端会自动拼接 <code>/chat/completions</code>。使用别的路径时，以服务商文档为准。</p>
+          <div class="test-row">
+            <button class="btn btn-outline btn-sm" id="testConnBtn" type="button">
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span class="btn-label">测试连接</span>
+            </button>
+            <p class="test-status" id="testStatus" role="status" aria-live="polite"></p>
+          </div>
+          <aside class="privacy-note">
+            <strong>关于你的 Key</strong>
+            <p>它只保存在这台电脑的浏览器 localStorage 里，并仅在你发起生成、修改或提问时随请求发给本机后端（本机后端再转发给你填写的模型服务商）。不会写入仓库、工程文件或日志，也不会出现在界面其他地方。点「清除设置」即可删除。</p>
+          </aside>
+        </section>
+      </div>
+
+      <footer class="modal-foot">
+        <button class="btn btn-ghost btn-danger" id="clearSettings" type="button">清除设置</button>
+        <div class="modal-foot-right">
+          <button class="btn btn-outline" id="cancelSettings" type="button">取消</button>
+          <button class="btn btn-primary" id="saveSettings" type="button">保存设置</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">谱梦师 MuseSmith 需要启用 JavaScript 才能使用。请在浏览器设置中开启后刷新页面。</div>
+  </noscript>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

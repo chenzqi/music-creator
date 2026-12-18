@@ -154,7 +154,7 @@ music-agent/
 10. `motif.notes` 总时长恰为 2 小节（`2 * beats_per_bar`），仅用 `scale_notes`、落在 lead 乐器音域内；`motif` 是 A 段材料来源。
 11. 同一 `seed` + 同样请求 ⇒ 确定性输出（除 id/created_at/updated_at 外可完全复现；id 可在 engine 外部由 store 覆盖或 engine 生成，测试时比较除 id/时间戳外内容）。
 12. 8 个曲风 id 固定：`celtic, medieval, baroque, egyptian, opera, rock, pop, fusion`（顺序即展示顺序）。
-13. 13. `revision.count` 初始 0；每次 apply_revision 成功 +1，并 append `{"at": iso, "summary": "中文摘要", "actions": [...]}`。
+13. `revision.count` 初始 0，只统计**用户发起的修改动作**：每次用户修改（非 `fix_issues`）成功 +1，并 append `{"at": iso, "summary": "中文摘要", "actions": [...]}`。**内部自动修复 `fix_issues` 不增加 `revision.count`、不写 history**（它属于草稿质量修复，由校验/修改流程自动触发）；`fix_issues` 只更新 `updated_at` 并修正音符。若一条用户指令同时含实质动作与 `fix_issues`，count 只 +1。
 
 ### 2.2 段落中文别名（修改指令/模板会用）
 
@@ -525,7 +525,7 @@ def export_package(project: dict, out_dir: str) -> dict
   - 刷新页面后可从"作品集"恢复作品；作品集卡片显示封面、标题、曲风、BPM、时间，点击载入制作台。
   - API 模式：`/api/bootstrap` 取风格/乐器/词典/配置；`/api/agent/run` 发起；轮询 `/api/jobs/<id>`（250ms）；`/api/projects/<id>` 取详情。llm 设置从 localStorage 读取；发送 run 时带 `llm`（如有）；未设置则不传。若后端 `llm_configured` 或本地设置存在，顶部显示"大模型模式"，否则"本地规划模式"（并在设置里提示可启用）。
   - 知识问答：底部/顶部的一个自由输入？简化：制作台下方或主区域内提供"问制作人"小输入（调用 `/api/agent/run`，无 params/project_id、message=问题），结果消息显示在事件流中。可选但建议；如果不做独立输入，至少"风格图鉴/音乐小课堂"已覆盖知识介绍。
-  - 设置弹窗：说明两种模式；Preset 按钮（OpenAI、DeepSeek、通义千问、GitHub Models、智谱——可只给 base_url/model 预填；Key 由用户填）；字段 base_url / model / api_key（password，可显示切换）；"测试连接"（POST /api/config/test，展示结果）；"保存设置"→localStorage；"清除"；明确提示：Key 只保存在本机浏览器并随本次请求发给本机后端，不会写入仓库/工程文件。保存后刷新模式徽标。
+  - 设置弹窗：说明两种模式；Preset 按钮（OpenAI、DeepSeek、通义千问、智谱 +「自定义（OpenAI 兼容）」——可只给 base_url/model 预填；Key 由用户填；GitHub Models 已于 2026 年退役，不保留其预设）；字段 base_url / model / api_key（password，可显示切换）；"测试连接"（POST /api/config/test，展示结果）；"保存设置"→localStorage；"清除"；明确提示：Key 只保存在本机浏览器并随本次请求发给本机后端，不会写入仓库/工程文件。保存后刷新模式徽标。
   - 风格图鉴：8 张曲风大卡（palette 头图/装饰、名称中英文、tagline、description、history、sound、rhythm、instruments_guide、focus_terms、caveat、sources、BPM/调式/代表乐器），每张有"用这个曲风创作"按钮（切到制作台、选中风格+默认乐器）。内容来自 bootstrap.styles。
   - 音乐小课堂：lexicon.intro、词条网格（name/name_en/plain/example/in_this_app）、音乐地图 families。排版易读。
   - 响应式：≥1200 舒适两栏；945px 宽（用户屏幕）仍要完整可用（左栏约 300px + 右栏；或合理自适应）；<860px 单栏堆叠；导航在窄屏可换行。无横向溢出。

@@ -1,0 +1,26 @@
+【AI 出图提示词 / Cover Image Prompt】
+把下面这段英文提示词整段复制给 AI 绘图工具（Midjourney、DALL·E、即梦、通义万相、Stable Diffusion 等均可）：
+
+Square album cover art, Celtic Folk, misty green hills, rain, warm lantern, celtic knot motif, rainy night, warm, nostalgic atmosphere, inspired by the title "雨夜·锡笛", cinematic lighting, rich texture, high detail, no text, no letters, no watermark
+
+【标题叠加说明 / Title Overlay】
+AI 出图时请让它“不要生成任何文字”；标题、风格名和标语在后期排版叠加，避免 AI 写出乱码字。
+- 专辑标题（中文主标题）：雨夜·锡笛
+- 曲风名（小字，英文）：Celtic Folk（中文：凯尔特民谣）
+- 标语（副标题）：雨夜、温暖、怀旧。风从海上来，锡笛与竖琴的对话
+- 乐器（小字）：锡笛 · 竖琴 · 宝思兰鼓
+- 风格名（英文小字）：Celtic Folk
+- 排版建议：1024×1024 正方形（AI 出图建议 ≥1024px，2:1 正方形构图）；主标题居中或偏下，留出四周安全边距；
+  中文建议用思源宋体 / 华文中宋 / 微软雅黑粗体，英文小字加大字距；浅色背景配深色字，深色背景配米白字，并加轻微投影保证可读。
+- 配色（可直接作为调色板）：#1d3b2f  #e8d8b0  #c9823b  #7fb3a3
+- 画面主题（scene）：misty green hills, rain, warm lantern, celtic knot motif
+- 情绪（mood）：雨夜、温暖、怀旧
+
+【负面提示 / Negative Prompt】
+text, letters, words, typography, watermark, signature, logo, extra fingers, deformed, low contrast, blurry, cheap clipart, oversaturated neon, frame, border text
+
+【使用小贴士】
+1. 先生成无字底图，再把标题文字叠上去；如果 AI 生成了乱码文字，建议重新生成或把文字区域裁掉/盖住后再排版。
+2. 想让封面更贴近这首歌，可以把曲风、情绪、乐器换成你喜欢的词，保留“no text”和正方形构图要求。
+3. 本制作包里的 cover.png 是程序自动生成的封面，可直接用；也可以用它当作参考图（image prompt）让 AI 再创作。
+4. 发布到音乐平台时，请确认封面尺寸为正方形（建议 1024×1024 或 3000×3000）且不含未授权素材。
