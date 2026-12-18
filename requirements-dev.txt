@@ -1,0 +1,5 @@
+# 测试只依赖标准库 unittest，无需额外安装。
+# 若想用 pytest 运行（可选）：
+#   pip install pytest
+#   pytest -q
+-r requirements.txt
