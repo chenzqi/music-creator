@@ -23,15 +23,18 @@ API 一览（docs/CONTRACT.md §6.6）：
 from __future__ import annotations
 
 import json
+import math
 import mimetypes
 import os
 import re
 import secrets
+import shutil
 import sys
 import threading
 import time
 import traceback
 import urllib.parse
+import wave
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -39,6 +42,7 @@ from pathlib import Path
 from . import config
 from .agent import runtime as agent_runtime
 from .agent.llm import redact, test_llm_connection
+from .agent.song_options import load_song_options
 from .store import InvalidProjectIdError, ProjectNotFoundError, ProjectStore, is_valid_project_id, now_iso
 
 MAX_BODY_BYTES = 1_000_000
@@ -86,6 +90,19 @@ ALLOWED_FILES = {
     "README.md",
 }
 TRACK_FILE_RE = re.compile(r"^tracks/[A-Za-z0-9_.\-]+\.mid$")
+# v1.2：编曲台分轨音频与多版本产物（仅允许这两类固定形态；隐藏文件/非法路径一律拒绝）
+STEM_FILE_RE = re.compile(r"^stems/[A-Za-z0-9_.\-]+\.wav$")
+VARIANT_FILE_RE = re.compile(
+    r"^variants/(full|simple|accompaniment|no_drums|climax)/(?:preview\.wav|tracks/[A-Za-z0-9_.\-]+\.mid)$"
+)
+STEMS_STATE_FILE = ".stems_state.json"
+VARIANTS_INDEX = "variants/index.json"
+VARIANT_SPECS = [
+    ("simple", "精简版", "配器更清爽、层次更简洁的版本（同曲风/乐器/速度/调式，simple 编配）"),
+    ("accompaniment", "纯伴奏", "去掉主旋律轨，只保留和声、低音与节奏，适合自己来演奏或演唱"),
+    ("no_drums", "无鼓版", "去掉鼓与打击乐轨，适合加自己的节奏或安静聆听"),
+]
+MAX_MANUAL_NOTES = 3000
 
 # 作品详情里业务文件的中文标签（顺序即展示顺序；tracks/*.mid 单独按工程轨道顺序列）
 FILE_LABELS = [
@@ -138,6 +155,19 @@ class AppState:
         self.jobs: dict[str, dict] = {}
         self.jobs_lock = threading.RLock()
         self.started_at = now_iso()
+        # 同一工程的互斥锁（studio / notes / variants / 修改型 agent job 共用；RLock 便于重入）
+        self._locks: dict[str, threading.RLock] = {}
+        self._locks_guard = threading.Lock()
+
+    # ---- 并发互斥 ----
+    def project_lock(self, project_id: str) -> threading.RLock:
+        """返回某个工程的互斥锁（不存在则创建）。"""
+        with self._locks_guard:
+            lock = self._locks.get(project_id)
+            if lock is None:
+                lock = threading.RLock()
+                self._locks[project_id] = lock
+            return lock
 
     # ---- jobs ----
     def create_job(self, message: str, params: dict | None, project_id: str | None, llm: dict | None) -> str:
@@ -180,14 +210,27 @@ class AppState:
 
         result: dict = {}
         try:
-            result = agent_runtime.run_agent(
-                message,
-                params,
-                project_id,
-                llm,
-                self.store,
-                emit,
-            ) or {}
+            # 修改已有作品的 job 与 studio/notes/variants 共用工程锁，避免边改边写；
+            # 新歌 job 此时还没有 project_id，不占锁（生成后 project_id 才会出现在事件里）。
+            if project_id:
+                with self.project_lock(project_id):
+                    result = agent_runtime.run_agent(
+                        message,
+                        params,
+                        project_id,
+                        llm,
+                        self.store,
+                        emit,
+                    ) or {}
+            else:
+                result = agent_runtime.run_agent(
+                    message,
+                    params,
+                    project_id,
+                    llm,
+                    self.store,
+                    emit,
+                ) or {}
         except Exception as exc:  # noqa: BLE001 - job 线程必须兜住所有异常
             traceback.print_exc()
             emit({"type": "error", "message": f"服务器处理任务时出错（{type(exc).__name__}），请稍后重试。"})
@@ -264,7 +307,12 @@ def resolve_project_file(store: ProjectStore, pid: str, rel: str) -> Path | None
     parts = rel.split("/")
     if any(part in ("", ".", "..") for part in parts):
         return None
-    if not (rel in ALLOWED_FILES or TRACK_FILE_RE.match(rel)):
+    # 隐藏文件（.audio_state.json / .stems_state.json / variants/index.json 之外的任何 . 开头文件）一律不对外
+    if any(part.startswith(".") for part in parts):
+        return None
+    if rel == VARIANTS_INDEX:
+        return None
+    if not (rel in ALLOWED_FILES or TRACK_FILE_RE.match(rel) or STEM_FILE_RE.match(rel) or VARIANT_FILE_RE.match(rel)):
         return None
     try:
         project_dir = store.dir(pid)
@@ -349,6 +397,474 @@ def project_files(store: ProjectStore, project: dict, pid: str) -> list[dict]:
     return out
 
 
+# ---------------------------------------------------------------------------
+# v1.2 编曲台 / 多版本 辅助
+# ---------------------------------------------------------------------------
+
+def _atomic_write_json(path: Path, payload: dict) -> None:
+    """原子写 JSON（同目录临时文件 + os.replace），避免读到半截文件。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + f".tmp-{secrets.token_hex(3)}")
+    try:
+        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
+
+
+def _read_json_file(path: Path):
+    try:
+        if not path.is_file():
+            return None
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _v_query(updated_at: str) -> str:
+    """URL 里的防缓存版本参数（对 updated_at 做 URL 编码）。"""
+    return urllib.parse.quote(str(updated_at or ""), safe="")
+
+
+def _file_url(pid: str, rel: str, updated_at: str) -> str:
+    return f"/files/{pid}/{urllib.parse.quote(rel, safe='/')}?v={_v_query(updated_at)}"
+
+
+def _audio_modules() -> dict:
+    """延迟导入 audio 模块；不可用时转成 500 中文错误。"""
+    try:
+        from .audio import guide as guide_mod
+        from .audio import midi as midi_mod
+        from .audio import package as package_mod
+        from .audio import score as score_mod
+        from .audio import synth as synth_mod
+    except Exception as exc:  # noqa: BLE001
+        raise ApiError(500, f"音频模块暂不可用（{type(exc).__name__}）：{exc}")
+    return {"synth": synth_mod, "midi": midi_mod, "score": score_mod, "guide": guide_mod, "package": package_mod}
+
+
+def _wav_duration(path: Path) -> float:
+    try:
+        if not path.is_file():
+            return 0.0
+        with wave.open(str(path), "rb") as wf:
+            rate = wf.getframerate() or 0
+            frames = wf.getnframes()
+        return round(frames / float(rate), 3) if rate > 0 else 0.0
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
+def _duration_seconds(project: dict) -> float:
+    """工程时长：优先 duration_seconds，其次 total_beats*60/bpm。"""
+    try:
+        value = float(project.get("duration_seconds") or 0.0)
+    except (TypeError, ValueError):
+        value = 0.0
+    if value > 0:
+        return round(value, 3)
+    try:
+        bpm = float(project.get("bpm") or 0.0)
+        beats = float(project.get("total_beats") or 0.0)
+        if bpm > 0 and beats > 0:
+            return round(beats * 60.0 / bpm, 3)
+    except (TypeError, ValueError):
+        pass
+    return 0.0
+
+
+def _validation_payload(project: dict) -> dict:
+    """validator.validate(project) → studio 用的 validation 结构。"""
+    try:
+        from .music import validator
+    except Exception as exc:  # noqa: BLE001
+        raise ApiError(500, f"乐理校验模块暂不可用（{type(exc).__name__}）。")
+    try:
+        raw_issues = validator.validate(project) or []
+    except Exception as exc:  # noqa: BLE001
+        traceback.print_exc()
+        raise ApiError(500, f"乐理校验失败（{type(exc).__name__}）：{exc}")
+    issues: list[dict] = []
+    for item in raw_issues:
+        if isinstance(item, dict):
+            issues.append(
+                {
+                    "severity": item.get("severity") if item.get("severity") in ("warning", "error") else "warning",
+                    "code": str(item.get("code") or "unknown"),
+                    "message": str(item.get("message") or ""),
+                    "section": item.get("section"),
+                    "track": item.get("track"),
+                }
+            )
+        else:
+            issues.append({"severity": "warning", "code": "unknown", "message": str(item), "section": None, "track": None})
+    errors = sum(1 for i in issues if i["severity"] == "error")
+    warnings = sum(1 for i in issues if i["severity"] == "warning")
+    return {"passed": not issues, "errors": errors, "warnings": warnings, "issues": issues}
+
+
+def _ensure_preview(state: AppState, project: dict, directory: Path) -> None:
+    """确保 preview.wav 存在且与当前工程一致（缺失、过期或旧作品时补渲染）。"""
+    preview = directory / "preview.wav"
+    try:
+        need = not (preview.is_file() and preview.stat().st_size > 44)
+    except OSError:
+        need = True
+    synth = _audio_modules()["synth"]
+    if not need:
+        # 若 .audio_state.json 里记录了 preview 指纹且与当前工程不一致 → preview 已过期，需要重渲染
+        try:
+            audio_state = _read_json_file(directory / ".audio_state.json")
+            cached_fp = audio_state.get("preview") if isinstance(audio_state, dict) else None
+            fp_fn = getattr(synth, "audio_fingerprint", None)
+            current_fp = fp_fn(project) if callable(fp_fn) else None
+            if cached_fp and current_fp and cached_fp != current_fp:
+                need = True
+        except Exception:  # noqa: BLE001
+            need = False
+    if not need:
+        return
+    try:
+        synth.render_preview(project, str(directory))
+    except Exception as exc:  # noqa: BLE001
+        traceback.print_exc()
+        raise ApiError(500, f"试听音频生成失败（{type(exc).__name__}）：{exc}")
+    if not preview.is_file():
+        raise ApiError(500, "试听音频生成失败：没有生成 preview.wav。")
+
+
+def _expected_stem_ids(project: dict, directory: Path) -> list[str]:
+    """需要 stems 的轨：有音符的轨（空轨不强制；若磁盘上已有其 stem 也保留）。"""
+    stems_dir = directory / "stems"
+    ids: list[str] = []
+    for track in project.get("tracks") or []:
+        if not isinstance(track, dict):
+            continue
+        tid = str(track.get("id") or "")
+        if not tid:
+            continue
+        notes = track.get("notes") or []
+        if notes or (stems_dir / f"{tid}.wav").is_file():
+            ids.append(tid)
+    return ids
+
+
+def _write_stems_state(directory: Path, project: dict, track_ids: list[str]) -> None:
+    _atomic_write_json(
+        directory / STEMS_STATE_FILE,
+        {"updated_at": project.get("updated_at"), "track_ids": list(track_ids), "rendered_at": now_iso()},
+    )
+
+
+def _ensure_stems(state: AppState, project: dict, directory: Path) -> None:
+    """确保每轨 stems 与当前工程一致：缺文件或 .stems_state.json 的 updated_at 不匹配 → 重新 render_stems。"""
+    expected = _expected_stem_ids(project, directory)
+    if not expected:
+        return
+    synth = _audio_modules()["synth"]
+    stems_dir = directory / "stems"
+    cached = _read_json_file(directory / STEMS_STATE_FILE)
+    cached_updated = str(cached.get("updated_at") or "") if isinstance(cached, dict) else ""
+    current_updated = str(project.get("updated_at") or "")
+    missing = [tid for tid in expected if not (stems_dir / f"{tid}.wav").is_file()]
+    if cached_updated == current_updated and not missing:
+        return
+    render_stems = getattr(synth, "render_stems", None)
+    if not callable(render_stems):
+        raise ApiError(500, "音频模块缺少 render_stems 接口（v1.2 分轨能力尚未就绪）。")
+    try:
+        render_stems(project, str(directory))
+    except Exception as exc:  # noqa: BLE001
+        traceback.print_exc()
+        raise ApiError(500, f"分轨音频生成失败（{type(exc).__name__}）：{exc}")
+    missing = [tid for tid in expected if not (stems_dir / f"{tid}.wav").is_file()]
+    if missing:
+        raise ApiError(500, f"分轨音频生成不完整：缺少 {'、'.join(missing)}。")
+    _write_stems_state(directory, project, expected)
+
+
+def _studio_payload(state: AppState, project: dict, *, ensure: bool = True, saved: bool | None = None) -> dict:
+    """GET /studio 与 POST /studio/notes 共用的响应结构。"""
+    pid = str(project.get("id") or "")
+    directory = state.store.dir(pid)
+    if ensure:
+        _ensure_preview(state, project, directory)
+        _ensure_stems(state, project, directory)
+    updated_at = str(project.get("updated_at") or "")
+    version = _v_query(updated_at)
+    duration = _duration_seconds(project)
+    stems: list[dict] = []
+    for track in project.get("tracks") or []:
+        if not isinstance(track, dict):
+            continue
+        tid = str(track.get("id") or "")
+        if not tid or not (directory / "stems" / f"{tid}.wav").is_file():
+            continue
+        stems.append(
+            {
+                "track_id": tid,
+                "url": f"/files/{pid}/stems/{urllib.parse.quote(tid, safe='')}.wav?v={version}",
+                "duration_seconds": duration,
+            }
+        )
+    payload = {
+        "ok": True,
+        "project": project,
+        "stems": stems,
+        "master_url": f"/files/{pid}/preview.wav?v={version}",
+        "zip_url": f"/api/projects/{pid}/package.zip",
+        "files": project_files(state.store, project, pid),
+        "validation": _validation_payload(project),
+    }
+    if saved is not None:
+        payload["saved"] = bool(saved)
+    return payload
+
+
+def _make_variant_project(project: dict, kind: str) -> dict:
+    """调用 music-engine 的 make_variant_project（兼容 music.variants 或 engine 两种导出位置）。"""
+    fn = None
+    try:
+        from .music import variants as variants_mod
+
+        fn = getattr(variants_mod, "make_variant_project", None)
+    except Exception:  # noqa: BLE001
+        fn = None
+    if not callable(fn):
+        try:
+            from .music import engine
+
+            fn = getattr(engine, "make_variant_project", None)
+        except Exception:  # noqa: BLE001
+            fn = None
+    if not callable(fn):
+        raise RuntimeError("音乐引擎缺少 make_variant_project 接口（v1.2 变体能力尚未就绪）")
+    return fn(project, kind)
+
+
+def _existing_track_midis(directory: Path) -> list[str]:
+    tracks_dir = directory / "tracks"
+    if not tracks_dir.is_dir():
+        return []
+    return [f"tracks/{path.name}" for path in sorted(tracks_dir.glob("*.mid"))]
+
+
+def _is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
+
+
+def _build_manual_notes(project: dict, track: dict, raw_notes) -> list[dict]:
+    """校验并规范化手写乐谱（返回新 notes；失败抛 ApiError 400 中文原因）。"""
+    if not isinstance(raw_notes, list):
+        raise ApiError(400, "notes 需要是数组：每项形如 {\"start\": 8.0, \"dur\": 0.5, \"pitch\": 74}。")
+    if len(raw_notes) > MAX_MANUAL_NOTES:
+        raise ApiError(400, f"音符太多了（{len(raw_notes)} 个）；单轨上限 {MAX_MANUAL_NOTES} 个。")
+    try:
+        from .music.theory import midi_to_name as _midi_to_name
+    except Exception:  # noqa: BLE001
+        _NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+
+        def _midi_to_name(pitch):
+            p = int(pitch)
+            return f"{_NAMES[p % 12]}{p // 12 - 1}"
+
+    # 乐器音域（找不到乐器则放行 0–127）
+    lo, hi = 0, 127
+    try:
+        meta = _knowledge().get_instrument(str(track.get("instrument_id") or "")) or {}
+        rng = meta.get("range") if isinstance(meta, dict) else None
+        if isinstance(rng, (list, tuple)) and len(rng) == 2:
+            lo, hi = int(rng[0]), int(rng[1])
+        elif isinstance(meta, dict) and meta.get("range") is None:
+            lo, hi = 0, 127
+    except Exception:  # noqa: BLE001
+        lo, hi = 0, 127
+
+    form = [s for s in (project.get("form") or []) if isinstance(s, dict)]
+    total_beats = 0.0
+    for sec in form:
+        try:
+            total_beats = max(total_beats, float(sec.get("start_beat") or 0.0) + float(sec.get("duration_beats") or 0.0))
+        except (TypeError, ValueError):
+            continue
+
+    def section_for(start: float):
+        for sec in form:
+            try:
+                s0 = float(sec.get("start_beat") or 0.0)
+                dur_b = float(sec.get("duration_beats") or 0.0)
+            except (TypeError, ValueError):
+                continue
+            if s0 - 1e-9 <= start < s0 + dur_b - 1e-9:
+                return sec
+        return None
+
+    out: list[dict] = []
+    for idx, item in enumerate(raw_notes, start=1):
+        if not isinstance(item, dict):
+            raise ApiError(400, f"第 {idx} 个音符需要是对象（包含 start、dur、pitch）。")
+        start_raw, dur_raw, pitch_raw = item.get("start"), item.get("dur"), item.get("pitch")
+        if not _is_number(start_raw) or not _is_number(dur_raw):
+            raise ApiError(400, f"第 {idx} 个音符的 start/dur 需要是数字。")
+        start, dur = float(start_raw), float(dur_raw)
+        if dur <= 0:
+            raise ApiError(400, f"第 {idx} 个音符的时值 dur 必须大于 0。")
+        if start < 0:
+            raise ApiError(400, f"第 {idx} 个音符的 start 不能小于 0。")
+        if isinstance(pitch_raw, bool):
+            pitch = None
+        elif isinstance(pitch_raw, int):
+            pitch = pitch_raw
+        elif isinstance(pitch_raw, float) and pitch_raw.is_integer():
+            pitch = int(pitch_raw)
+        else:
+            pitch = None
+        if pitch is None:
+            raise ApiError(400, f"第 {idx} 个音符的 pitch 需要是整数（MIDI 音高，如 60 = C4）。")
+        if pitch < lo or pitch > hi:
+            raise ApiError(400, f"第 {idx} 个音符的音高 {pitch} 超出了乐器音域（{lo}–{hi}）。")
+        sec = section_for(start)
+        if sec is None:
+            raise ApiError(
+                400,
+                f"第 {idx} 个音符的 start={start:g} 不在任何段落范围内（全曲 0–{total_beats:g} 拍）。",
+            )
+        try:
+            s0 = float(sec.get("start_beat") or 0.0)
+            dur_b = float(sec.get("duration_beats") or 0.0)
+        except (TypeError, ValueError):
+            s0, dur_b = 0.0, 0.0
+        sec_end = s0 + dur_b
+        if start + dur > sec_end + 1e-6:
+            raise ApiError(
+                400,
+                f"第 {idx} 个音符（start={start:g}, dur={dur:g}）超出了「{sec.get('name') or sec.get('id')}」的结尾"
+                f"（{sec_end:g} 拍）；音符可以跨小节，但不能跨段。",
+            )
+        vel_raw = item.get("vel", 88)
+        if isinstance(vel_raw, bool) or not isinstance(vel_raw, (int, float)) or not math.isfinite(float(vel_raw)):
+            raise ApiError(400, f"第 {idx} 个音符的 vel 需要是数字（1–127）。")
+        vel = max(1, min(127, int(round(float(vel_raw)))))
+        out.append(
+            {
+                "start": start,
+                "dur": dur,
+                "pitch": int(pitch),
+                "name": _midi_to_name(int(pitch)),
+                "vel": vel,
+                "section": str(sec.get("id") or ""),
+            }
+        )
+    out.sort(key=lambda n: (n["start"], n["pitch"]))
+    return out
+
+
+def _render_climax(project: dict, directory: Path, out_dir: Path) -> float | None:
+    """切 master preview.wav 的 B 段起点 → A″ 段终点（含）；0.15s 淡入 / 0.4s 淡出。
+
+    返回切片时长（秒）；缺少 B/A3 段返回 None；master 缺失/不可读抛异常。
+    """
+    form = [s for s in (project.get("form") or []) if isinstance(s, dict)]
+    b_sec = next((s for s in form if s.get("id") == "B"), None)
+    a3_sec = next((s for s in form if s.get("id") == "A3"), None)
+    if b_sec is None or a3_sec is None:
+        return None
+    try:
+        start_beat = float(b_sec.get("start_beat") or 0.0)
+        end_beat = float(a3_sec.get("start_beat") or 0.0) + float(a3_sec.get("duration_beats") or 0.0)
+        bpm = float(project.get("bpm") or 0.0)
+    except (TypeError, ValueError):
+        return None
+    if bpm <= 0 or end_beat <= start_beat:
+        return None
+    master = directory / "preview.wav"
+    if not master.is_file():
+        raise FileNotFoundError("preview.wav 不存在")
+    import numpy as np  # 延迟导入：仅高潮切片需要
+
+    with wave.open(str(master), "rb") as wf:
+        channels = wf.getnchannels()
+        sampwidth = wf.getsampwidth()
+        rate = wf.getframerate()
+        nframes = wf.getnframes()
+        raw = wf.readframes(nframes)
+    if sampwidth != 2 or rate <= 0 or not raw:
+        raise ValueError("master 不是可处理的 16-bit WAV")
+    data = np.frombuffer(raw, dtype="<i2")
+    if channels <= 0:
+        raise ValueError("master 声道数异常")
+    data = data.reshape(-1, channels)
+    start_frame = max(0, int(round(start_beat * 60.0 / bpm * rate)))
+    end_frame = min(int(data.shape[0]), int(round(end_beat * 60.0 / bpm * rate)))
+    if end_frame - start_frame < 2:
+        raise ValueError("高潮切片太短")
+    seg = data[start_frame:end_frame].astype(np.float32)
+    if channels == 1:
+        seg = np.repeat(seg, 2, axis=1)
+    elif channels > 2:
+        seg = seg[:, :2]
+    n = int(seg.shape[0])
+    fade_in = min(n // 2, int(round(0.15 * rate)))
+    fade_out = min(n // 2, int(round(0.4 * rate)))
+    if fade_in > 0:
+        seg[:fade_in] *= np.linspace(0.0, 1.0, fade_in, dtype=np.float32)[:, None]
+    if fade_out > 0:
+        seg[-fade_out:] *= np.linspace(1.0, 0.0, fade_out, dtype=np.float32)[:, None]
+    out = np.clip(seg, -32768.0, 32767.0).astype("<i2")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tmp = out_dir / f"preview.wav.tmp-{secrets.token_hex(3)}"
+    try:
+        with wave.open(str(tmp), "wb") as wf:
+            wf.setnchannels(2)
+            wf.setsampwidth(2)
+            wf.setframerate(rate)
+            wf.writeframes(out.tobytes())
+        os.replace(tmp, out_dir / "preview.wav")
+    finally:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
+    return round(n / float(rate), 3)
+
+
+def _options_payload(styles: list[dict]) -> dict:
+    """bootstrap.options：keys / modes / emotion_arcs / categories（categories 优先取 knowledge）。"""
+    opts = load_song_options()
+    categories = None
+    try:
+        fn = getattr(_knowledge(), "get_style_categories", None)
+        if callable(fn):
+            raw_categories = fn()
+            if isinstance(raw_categories, list) and raw_categories:
+                categories = raw_categories
+    except Exception:  # noqa: BLE001
+        categories = None
+    if not categories:
+        order: list[str] = []
+        groups: dict[str, list[str]] = {}
+        for card in styles:
+            cat = str(card.get("category") or "其他")
+            if cat not in groups:
+                groups[cat] = []
+                order.append(cat)
+            sid = str(card.get("id") or "")
+            if sid:
+                groups[cat].append(sid)
+        categories = [{"name": name, "style_ids": groups[name]} for name in order]
+    return {
+        "keys": list(opts.get("keys") or []),
+        "modes": [dict(m) for m in (opts.get("modes") or [])],
+        "emotion_arcs": [dict(a) for a in (opts.get("emotion_arcs") or [])],
+        "categories": categories,
+    }
+
+
 def _build_bootstrap() -> dict:
     knowledge = _knowledge()
     styles_raw = knowledge.get_styles() or []
@@ -373,6 +889,7 @@ def _build_bootstrap() -> dict:
         "styles": styles,
         "instruments": instruments,
         "lexicon": lexicon,
+        "options": _options_payload(styles),
         "config": cfg,
     }
 
@@ -382,7 +899,7 @@ def _build_bootstrap() -> dict:
 # ---------------------------------------------------------------------------
 
 class MuseSmithHandler(BaseHTTPRequestHandler):
-    server_version = "MuseSmith/1.0"
+    server_version = "MuseSmith/1.2"
     protocol_version = "HTTP/1.1"
 
     # ---- 日志：只打印方法/路径/状态码（绝不打印 body/header/Key）----
@@ -515,6 +1032,19 @@ class MuseSmithHandler(BaseHTTPRequestHandler):
                         end = min(end, size - 1)
                         status = 206
         length = (end - start + 1) if size > 0 else 0
+        # 先把要发送的字节读进内存并关闭文件句柄，再回写网络：
+        # 这样即使客户端读取很慢/不消费响应体，服务端也不会长期占着文件句柄（Windows 上会阻止
+        # audio 的 os.replace 覆盖 preview.wav / variants/*/preview.wav）。
+        payload = b""
+        if self.command != "HEAD" and length > 0:
+            try:
+                with open(target, "rb") as fh:
+                    fh.seek(start)
+                    payload = fh.read(length)
+            except OSError:
+                raise ApiError(404, "文件不存在。")
+            if len(payload) != length:
+                length = len(payload)
         headers: dict[str, str] = {"Accept-Ranges": "bytes", "Cache-Control": cache}
         if disposition:
             headers["Content-Disposition"] = disposition
@@ -530,28 +1060,27 @@ class MuseSmithHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self._responded = True
         self.close_connection = True
-        if self.command == "HEAD" or length <= 0:
+        if self.command == "HEAD" or not payload:
             return
-        remaining = length
-        with open(target, "rb") as fh:
-            fh.seek(start)
-            while remaining > 0:
-                chunk = fh.read(min(64 * 1024, remaining))
-                if not chunk:
-                    break
-                self.wfile.write(chunk)
-                remaining -= len(chunk)
+        try:
+            self.wfile.write(payload)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
 
     # ---- 请求体 ----
-    def _read_json_body(self) -> dict:
+    def _read_json_body(self, optional: bool = False) -> dict:
         raw_length = self.headers.get("Content-Length")
-        if raw_length is None:
+        if raw_length is None or str(raw_length).strip() == "":
+            if optional:
+                return {}
             raise ApiError(400, "请求体为空：需要发送 JSON 请求体。")
         try:
             length = int(raw_length)
         except (TypeError, ValueError):
             raise ApiError(400, "请求体长度不合法。")
         if length <= 0:
+            if optional:
+                return {}
             raise ApiError(400, "请求体为空：需要发送 JSON 请求体。")
         if length > MAX_BODY_BYTES:
             raise ApiError(413, "请求体过大（上限 1MB）。")
@@ -559,6 +1088,8 @@ class MuseSmithHandler(BaseHTTPRequestHandler):
             raw = self.rfile.read(length)
         except OSError:
             raise ApiError(400, "请求体读取失败。")
+        if optional and not raw.strip():
+            return {}
         try:
             data = json.loads(raw.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
@@ -687,6 +1218,12 @@ class MuseSmithHandler(BaseHTTPRequestHandler):
             if len(parts) == 2 and parts[1] == "package.zip":
                 self._get_package_zip(state, parts[0])
                 return
+            if len(parts) == 2 and parts[1] == "studio":
+                self._get_studio(state, parts[0])
+                return
+            if len(parts) == 2 and parts[1] == "variants":
+                self._get_variants(state, parts[0])
+                return
             raise ApiError(404, "接口不存在。")
         if path.startswith("/files/"):
             rest = path[len("/files/"):]
@@ -757,9 +1294,281 @@ class MuseSmithHandler(BaseHTTPRequestHandler):
         disposition = f'attachment; filename="{ascii_name}"' if attachment else f'inline; filename="{ascii_name}"'
         self._send_file(target, mime, disposition=disposition, cache="no-store")
 
+    # ---- v1.2 编曲台 / 多版本 ----
+    def _get_studio(self, state: AppState, pid: str) -> None:
+        if not is_valid_project_id(pid):
+            raise ApiError(404, "作品不存在。")
+        with state.project_lock(pid):
+            try:
+                project = state.store.load(pid)
+            except (ProjectNotFoundError, InvalidProjectIdError, ValueError):
+                raise ApiError(404, "作品不存在，可能已被删除。")
+            payload = _studio_payload(state, project, ensure=True)
+            self._send_json(200, payload)
+
+    def _post_studio_notes(self, state: AppState, pid: str) -> None:
+        body = self._read_json_body()
+        if not is_valid_project_id(pid):
+            raise ApiError(404, "作品不存在。")
+        track_id = body.get("track_id")
+        if not isinstance(track_id, str) or not track_id.strip():
+            raise ApiError(400, "缺少 track_id：请告诉我要编辑哪条轨道（例如 lead_tin_whistle）。")
+        track_id = track_id.strip()
+        raw_notes = body.get("notes")
+        with state.project_lock(pid):
+            try:
+                project = state.store.load(pid)
+            except (ProjectNotFoundError, InvalidProjectIdError, ValueError):
+                raise ApiError(400, "作品不存在，可能已被删除；请刷新作品集。")
+            tracks = [t for t in (project.get("tracks") or []) if isinstance(t, dict)]
+            track = next((t for t in tracks if str(t.get("id") or "") == track_id), None)
+            if track is None:
+                available = "、".join(str(t.get("id")) for t in tracks if t.get("id")) or "（无）"
+                raise ApiError(400, f"没有找到轨道「{track_id}」；可编辑的轨道：{available}。")
+            if str(track.get("kind") or "") == "percussion":
+                raise ApiError(
+                    400,
+                    f"「{track.get('name') or track_id}」是打击乐轨，暂不支持手写编辑；"
+                    "可以编辑旋律/和声/低音轨（定音鼓按有音高轨处理，可手写）。",
+                )
+            new_notes = _build_manual_notes(project, track, raw_notes)
+            old_notes = [n for n in (track.get("notes") or []) if isinstance(n, dict)]
+            try:
+                old_sig = sorted(
+                    (
+                        float(n.get("start", 0.0)),
+                        int(round(float(n.get("pitch", 0)))),
+                        float(n.get("dur", 0.0)),
+                        int(n.get("vel", 88)),
+                    )
+                    for n in old_notes
+                )
+            except (TypeError, ValueError):
+                old_sig = []
+            new_sig = [(n["start"], n["pitch"], n["dur"], n["vel"]) for n in new_notes]
+            if old_sig and old_sig == new_sig:
+                # 与原轨完全一致 → no-op（不计数、不重渲染）
+                payload = _studio_payload(state, project, ensure=True, saved=True)
+                payload["changed"] = False
+                self._send_json(200, payload)
+                return
+
+            # ---- 写入 notes + 记一条手动编辑 revision ----
+            now = now_iso()
+            track["notes"] = new_notes
+            revision = project.get("revision")
+            if not isinstance(revision, dict):
+                revision = {"count": 0, "history": []}
+                project["revision"] = revision
+            revision["count"] = int(revision.get("count") or 0) + 1
+            history = revision.get("history")
+            if not isinstance(history, list):
+                history = []
+                revision["history"] = history
+            history.append(
+                {
+                    "at": now,
+                    "summary": f"手动编辑「{track.get('name') or track_id}」：{len(new_notes)} 个音符",
+                    "actions": [{"type": "manual_edit", "track_id": track_id, "note_count": len(new_notes)}],
+                }
+            )
+            project["updated_at"] = now
+            state.store.save(project)
+            directory = state.store.dir(pid)
+
+            # ---- 重新生成全部产物：preview → stems → midi → score → guide → package ----
+            audio = _audio_modules()
+            try:
+                audio["synth"].render_preview(project, str(directory))
+                render_stems = getattr(audio["synth"], "render_stems", None)
+                if callable(render_stems):
+                    # 先清掉被编辑轨的旧 stem：若手写后该轨变空（或音色变化），旧文件不应残留成“幽灵分轨”
+                    try:
+                        (directory / "stems" / f"{track_id}.wav").unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                    render_stems(project, str(directory))
+                audio["midi"].write_midis(project, str(directory))
+                audio["score"].write_score(project, str(directory))
+                audio["guide"].write_guide(project, str(directory))
+                audio["package"].export_package(project, str(directory))
+            except ApiError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                traceback.print_exc()
+                raise ApiError(500, f"乐谱已保存，但重新合成失败（{type(exc).__name__}）：{exc}")
+
+            # 同步 stems 缓存状态（stems 已按新工程重渲染）
+            expected = _expected_stem_ids(project, directory)
+            missing = [tid for tid in expected if not (directory / "stems" / f"{tid}.wav").is_file()]
+            if not missing:
+                _write_stems_state(directory, project, expected)
+            payload = _studio_payload(state, project, ensure=False, saved=True)
+            payload["changed"] = True
+            self._send_json(200, payload)
+
+    def _get_variants(self, state: AppState, pid: str) -> None:
+        if not is_valid_project_id(pid):
+            raise ApiError(404, "作品不存在。")
+        with state.project_lock(pid):
+            try:
+                project = state.store.load(pid)
+            except (ProjectNotFoundError, InvalidProjectIdError, ValueError):
+                raise ApiError(404, "作品不存在，可能已被删除。")
+            index = _read_json_file(state.store.dir(pid) / VARIANTS_INDEX)
+            if not isinstance(index, dict) or not isinstance(index.get("versions"), list):
+                self._send_json(200, {"ok": True, "project_id": pid, "versions": []})
+                return
+            if str(index.get("project_updated_at") or "") != str(project.get("updated_at") or ""):
+                # 工程已被修改/保存 → 旧版本视为过期，不重新生成
+                self._send_json(200, {"ok": True, "project_id": pid, "versions": [], "stale": True})
+                return
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "project_id": pid,
+                    "generated_at": index.get("generated_at") or "",
+                    "versions": index["versions"],
+                },
+            )
+
+    def _post_variants(self, state: AppState, pid: str) -> None:
+        # 请求体可选（前端可能发空 body 或 {}）；当前不需要参数
+        self._read_json_body(optional=True)
+        if not is_valid_project_id(pid):
+            raise ApiError(404, "作品不存在。")
+        with state.project_lock(pid):
+            try:
+                project = state.store.load(pid)
+            except (ProjectNotFoundError, InvalidProjectIdError, ValueError):
+                raise ApiError(404, "作品不存在，可能已被删除。")
+            directory = state.store.dir(pid)
+            updated_at = str(project.get("updated_at") or "")
+            generated_at = now_iso()
+            versions: list[dict] = []
+
+            # ---- 完整版：直接使用 master preview.wav（缺失/过期则补渲染） ----
+            master_error = None
+            try:
+                _ensure_preview(state, project, directory)
+            except ApiError as exc:
+                master_error = exc.message
+            master_exists = (directory / "preview.wav").is_file()
+            master_duration = _wav_duration(directory / "preview.wav") or _duration_seconds(project)
+            full_entry = {
+                "id": "full",
+                "name": "完整版",
+                "description": "原始完整编曲：全部乐器与段落",
+                "available": bool(master_exists),
+                "url": _file_url(pid, "preview.wav", updated_at),
+                "duration_seconds": master_duration,
+                "midi_files": [
+                    {"path": rel, "url": _file_url(pid, rel, updated_at)}
+                    for rel in _existing_track_midis(directory)
+                ]
+                if master_exists
+                else [],
+            }
+            if not master_exists:
+                full_entry["reason"] = master_error or "试听音频（preview.wav）不可用"
+            versions.append(full_entry)
+
+            variants_root = directory / "variants"
+            # ---- simple / accompaniment / no_drums ----
+            for kind, name, desc in VARIANT_SPECS:
+                entry = {
+                    "id": kind,
+                    "name": name,
+                    "description": desc,
+                    "available": False,
+                    "url": "",
+                    "duration_seconds": 0.0,
+                    "midi_files": [],
+                }
+                variant_dir = variants_root / kind
+                try:
+                    variant_project = _make_variant_project(project, kind)
+                    if not isinstance(variant_project, dict):
+                        raise ValueError("变体工程生成失败")
+                    audio = _audio_modules()
+                    variant_dir.mkdir(parents=True, exist_ok=True)
+                    old_tracks_dir = variant_dir / "tracks"
+                    if old_tracks_dir.is_dir():
+                        shutil.rmtree(old_tracks_dir, ignore_errors=True)
+                    audio["synth"].render_preview(variant_project, str(variant_dir))
+                    preview_path = variant_dir / "preview.wav"
+                    if not preview_path.is_file():
+                        raise RuntimeError("渲染完成但没有生成 preview.wav")
+                    midi_rel = audio["midi"].write_midis(variant_project, str(variant_dir)) or []
+                    dur = _wav_duration(preview_path) or _duration_seconds(variant_project)
+                    entry["available"] = True
+                    entry["url"] = _file_url(pid, f"variants/{kind}/preview.wav", updated_at)
+                    entry["duration_seconds"] = dur
+                    entry["midi_files"] = [
+                        {
+                            "path": f"variants/{kind}/{rel}",
+                            "url": _file_url(pid, f"variants/{kind}/{rel}", updated_at),
+                        }
+                        for rel in midi_rel
+                    ]
+                except Exception as exc:  # noqa: BLE001 - 单个变体失败不影响其他版本
+                    reason = str(exc).strip().splitlines()[0][:240] if str(exc).strip() else ""
+                    entry["available"] = False
+                    entry["url"] = ""
+                    entry["midi_files"] = []
+                    entry["reason"] = reason or f"生成失败（{type(exc).__name__}）"
+                versions.append(entry)
+
+            # ---- 高潮切片：B 段起点 → A″ 段终点（含），0.15s 淡入 / 0.4s 淡出 ----
+            climax_entry = {
+                "id": "climax",
+                "name": "高潮切片",
+                "description": "B 段到 A″ 段的高能片段（0.15s 淡入 / 0.4s 淡出），适合做预告或短视频配乐",
+                "available": False,
+                "url": "",
+                "duration_seconds": 0.0,
+                "midi_files": [],
+            }
+            try:
+                if not master_exists:
+                    climax_entry["reason"] = master_error or "试听音频（preview.wav）不可用，无法切高潮片段"
+                else:
+                    dur = _render_climax(project, directory, variants_root / "climax")
+                    if dur is None:
+                        climax_entry["reason"] = "缺少 B 段或 A″ 段，无法切高潮片段"
+                    else:
+                        climax_entry["available"] = True
+                        climax_entry["url"] = _file_url(pid, "variants/climax/preview.wav", updated_at)
+                        climax_entry["duration_seconds"] = dur
+            except Exception as exc:  # noqa: BLE001
+                traceback.print_exc()
+                climax_entry["reason"] = f"切片失败：{str(exc).strip()[:200] or type(exc).__name__}"
+            versions.append(climax_entry)
+
+            if not any(v.get("available") for v in versions):
+                raise ApiError(500, "多版本生成失败：所有版本都不可用（试听音频生成失败），请稍后重试。")
+            _atomic_write_json(
+                variants_root / "index.json",
+                {"project_updated_at": updated_at, "generated_at": generated_at, "versions": versions},
+            )
+            self._send_json(
+                200,
+                {"ok": True, "project_id": pid, "generated_at": generated_at, "versions": versions},
+            )
+
     # ---- POST ----
     def _route_post(self, path: str, query: dict) -> None:
         state: AppState = self.server.state  # type: ignore[attr-defined]
+        if path.startswith("/api/projects/"):
+            rest = path[len("/api/projects/"):]
+            parts = [p for p in rest.split("/") if p != ""]
+            if len(parts) == 3 and parts[1] == "studio" and parts[2] == "notes":
+                self._post_studio_notes(state, parts[0])
+                return
+            if len(parts) == 2 and parts[1] == "variants":
+                self._post_variants(state, parts[0])
+                return
         if path == "/api/agent/run":
             body = self._read_json_body()
             message = body.get("message", "")

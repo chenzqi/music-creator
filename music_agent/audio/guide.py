@@ -17,6 +17,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .score import fmt_beats, jianpu_pitch, note_name, scale_info
+from .state import write_text_atomic
 
 ROLE_CN = {"lead": "主旋律", "harmony": "和声 / 伴奏", "bass": "低音", "rhythm": "节奏"}
 ROLE_PURPOSE = {
@@ -67,6 +68,7 @@ _STYLE_NOTES = {
             "用较长的混响（2–3 秒）营造开阔的沙漠/神庙空间感。",
             "奈伊笛高音容易刺耳，可在 6–8 kHz 稍微收一点；低音不要堆太厚，突出空灵感。",
         ],
+        "caveat": "古埃及音乐没有录音留存，今天听到的“古埃及风格”多是现代人的复原想象。本曲是受古埃及题材启发的原创创作，不是对古代音乐的“还原”。",
     },
     "opera": {
         "name": "歌剧",
@@ -77,6 +79,7 @@ _STYLE_NOTES = {
             "定音鼓只在段落转折处出现，音量要能听见但不抢戏。",
             "混响像歌剧院：2–2.8 秒，人声的混响可以稍短一些以保证咬字清晰；注意低频不要被混响糊掉。",
         ],
+        "caveat": "本曲是借用歌剧的配器与气势写出的原创器乐/人声作品，不是某部真实歌剧的选段。",
     },
     "rock": {
         "name": "摇滚",
@@ -106,6 +109,171 @@ _STYLE_NOTES = {
             "用声像把它们分开：比如二胡偏左、电吉他偏右、合成器铺底铺满左右，底鼓/贝斯放中间。",
             "节奏可以更有实验性，但底鼓和贝斯要牢牢对齐，让不同元素有一个共同的“地面”。",
             "混响按乐器区分：主奏短一点保持清晰，铺底长一点营造空间；整体不要太湿以免模糊。",
+        ],
+    },
+    # ---------------- v1.2 新增 16 个子风格 ----------------
+    "pop_ballad": {
+        "name": "抒情流行",
+        "sound": "慢板抒情：人声/主旋律在前，钢琴与弦乐长音铺底，贝斯和轻柔鼓组托住，旋律线条长、句子有呼吸。",
+        "mix": [
+            "人声（或主奏）永远最前，钢琴与弦乐退后 5–8 dB；弦乐长音不要盖住人声的咬字频段（约 1–3 kHz 让一让）。",
+            "鼓组要轻，底鼓和贝斯温柔地托住即可，不要做成舞曲那种重拍。",
+            "混响选温暖的中等空间（1.4–2.2 秒），人声的混响稍短一点会更清楚。",
+            "如果拍号是 3/4：按圆舞曲式的“强—弱—弱”摇摆去弹钢琴琶音，情绪会更抒情。",
+        ],
+    },
+    "pop_healing": {
+        "name": "治愈流行",
+        "sound": "木吉他/钢琴的清爽伴奏 + 温暖人声，节奏轻快但不吵，像午后阳光一样松弛。",
+        "mix": [
+            "人声放中间靠前，木吉他/钢琴在两侧轻轻铺开。",
+            "高频保留一点“木头和空气感”，但不要用太多压缩把动态压扁。",
+            "鼓组简单干净（底鼓、军鼓、轻镲片），让歌有呼吸。",
+            "混响选短一点的自然房间（0.8–1.4 秒），保持亲切感。",
+        ],
+    },
+    "pop_retro": {
+        "name": "复古流行",
+        "sound": "合成器铺底 + 电吉他 + 贝斯 + 鼓组，带 80/90 年代合成器流行的明亮与怀旧感。",
+        "mix": [
+            "主旋律最前；合成器铺底做成宽声场（左右铺开），但音量退后 6–10 dB。",
+            "电吉他可以加一点合唱/延迟，突出复古的“空间感”；不要抢主旋律的中频。",
+            "鼓组用紧凑的电子鼓/真鼓混合，底鼓和贝斯对齐；高频不要刺耳。",
+            "混响中等（1.0–1.6 秒），可以给军鼓或主旋律加一点门限混响做出年代感。",
+        ],
+    },
+    "lofi": {
+        "name": "Lofi 低保真",
+        "sound": "钢琴或木吉他主奏、松弛的鼓组、温暖的合成器铺底，像深夜戴着耳机写作业的背景音乐；常有轻微失真/黑胶底噪。",
+        "mix": [
+            "主旋律（钢琴/吉他）清楚但不要“太亮”；整体高频可以稍微收敛，让声音暖一点。",
+            "鼓组要松、要有摇摆感（稍晚的军鼓/镲片很常见），音量从属。",
+            "可以叠一层很轻的黑胶底噪或磁带抖动（后期效果），但别盖过旋律；底噪是氛围不是主角。",
+            "混响短而温暖（0.8–1.5 秒），保持“小房间”的亲近感；多利亚调式会让它更有“带点希望的小调”味道。",
+        ],
+        "caveat": "Lofi 的低保真/黑胶底噪是风格化的审美选择；本曲的预览音频没有加真实黑胶噪声，可以在 DAW 里另加。",
+    },
+    "synthwave": {
+        "name": "Synthwave 合成器浪潮",
+        "sound": "合成器主音 + 合成器铺底 + 电吉他 + 贝斯 + 鼓组，霓虹、复古未来感，节奏有推进力。",
+        "mix": [
+            "合成器主音放中间靠前；铺底做宽、做厚，但要给主音让出中频。",
+            "电吉他可偏左或偏右，与合成器形成对话；贝斯与底鼓在正中间并牢牢对齐。",
+            "鼓组可以做得紧凑有力（门限混响的军鼓、明亮的镲片），但注意高频别刺耳。",
+            "加一点延迟（附点八分）让合成器主音更有霓虹空间感；混响 1.2–1.8 秒即可。",
+        ],
+    },
+    "ambient_electronic": {
+        "name": "氛围电子",
+        "sound": "没有鼓或只有极轻的打击：钢琴、合成器铺底、合成器主音与竖琴，长音铺展、留白很多，像漂浮在空气里。",
+        "mix": [
+            "音量整体收一点，让氛围有“呼吸”；主旋律不必很响，但要清晰可辨。",
+            "铺底/长音用很长的混响（2.5–4 秒），左右铺开；短音（钢琴/竖琴）可以多留一点干声。",
+            "不要用重压缩；动态的起伏（渐强渐弱）本身就是氛围的一部分。",
+            "如果加了轻打击（如框鼓），只当作点缀，放到很后面。",
+        ],
+    },
+    "guofeng": {
+        "name": "古风",
+        "sound": "竹笛主奏、古筝/二胡/大提琴与框鼓相伴：五声色彩的东方旋律 + 现代编曲织体，画面感强、情绪含蓄。",
+        "mix": [
+            "笛子放中间靠前，保留一点气息和竹膜感；古筝的刮奏/琶音在两侧，音量退后。",
+            "二胡可以和大提琴做“对话”：二胡在中高频、大提琴在中低频；不要挤在同一个频段。",
+            "框鼓要松、有余音，放在后面做律动，不要做成重电子鼓。",
+            "混响选开阔一些的空间（1.8–2.8 秒），但要让人声/笛子的旋律保持清晰。",
+        ],
+        "caveat": "古风是当代流行音乐创作风格，不是古代音乐的“复原”；本曲是受古风审美启发的原创作品。",
+    },
+    "ink_ambient": {
+        "name": "水墨空灵",
+        "sound": "竹笛 + 古筝 + 竖琴 + 合成器铺底 + 弦乐，没有鼓；留白、长混响、淡雅，像水墨画里的雾与山。",
+        "mix": [
+            "笛子与古筝轮流出场，彼此留出空隙（留白是风格的一部分，不要填满）。",
+            "合成器铺底与弦乐用很长的混响（2.5–4 秒）铺开声场，音量退到很后面。",
+            "不用鼓；节奏的推动力来自旋律长短和和声变化。",
+            "整体避免尖锐高频，让音色有“墨色晕开”的柔和感。",
+        ],
+    },
+    "newfolk": {
+        "name": "新民乐",
+        "sound": "竹笛、二胡、古筝配合贝斯与鼓组：传统乐器唱主角，现代节奏组把它托起来，既有民乐韵味又有律动。",
+        "mix": [
+            "笛子/二胡/古筝三件民乐要有主次：主奏在中前，其他两件在两侧做对位或铺底。",
+            "贝斯和鼓组是“现代感”的来源：底鼓与贝斯对齐，给民乐一个稳的地面。",
+            "民乐的滑音、揉弦是灵魂，别用太重的压缩或混响把细节盖住。",
+            "混响 1.2–2.0 秒左右，既保留民乐的呼吸感，又让鼓组有空间。",
+        ],
+    },
+    "japanese": {
+        "name": "和风",
+        "sound": "长笛主奏 + 古筝/竖琴 + 框鼓：五声色彩的旋律、留白与安静，像庭院里的风与雨。",
+        "mix": [
+            "长笛/竖笛放在中间靠前，保留气息感；古筝与竖琴在两侧分解和弦，音量退后。",
+            "框鼓轻放在后面，不要抢旋律；如果用了轻镲片/铃，音量再小一点。",
+            "混响可以稍长（1.8–2.6 秒）营造庭院空间感，但要注意别糊。",
+            "减少重低频与重压缩，让整体轻盈、呼吸感强。",
+        ],
+        "caveat": "和风在本工具里以多利亚/小调与五声色彩来模拟，不等同于都节/琉球等日本传统调式的精确复原。",
+    },
+    "arabic": {
+        "name": "阿拉伯/中东",
+        "sound": "奈伊笛主奏 + 里拉琴/竖琴 + 大提琴 + 框鼓：使用 Hijaz（弗里吉亚属）音阶，带增二度色彩，神秘而炽热。",
+        "mix": [
+            "奈伊笛是主角，气息和滑音要保留；里拉琴/竖琴的分解和弦在两侧，音量退后。",
+            "框鼓/手鼓要松、有装饰性的加花，放在后面；不要用厚重的电子鼓。",
+            "大提琴/低音负责低频根基，放在正中间，不要和框鼓打架。",
+            "混响可以开阔一点（2–3 秒），营造沙漠或庭院的想象空间。",
+        ],
+        "caveat": "阿拉伯/中东风格在这里以 Hijaz（弗里吉亚属）音阶、装饰音与器乐选择来模拟；真实的木卡姆体系有更复杂的调式、律制与即兴规则，本曲是受其启发的原创创作，不等同于木卡姆。",
+    },
+    "britpop": {
+        "name": "英伦摇滚",
+        "sound": "电吉他 + 木吉他 + 贝斯 + 鼓组：旋律抓耳、吉他带点英伦的清爽与怀旧，节奏稳健不躁。",
+        "mix": [
+            "电吉他/木吉他各占一侧，做出左右对话；主旋律（主音吉他或人声）放中间靠前。",
+            "贝斯和底鼓对齐，形成稳健的推进；鼓组不要太亮、太满。",
+            "混响可以少一点、偏干，突出吉他的颗粒与乐队感；主唱/主音可以加短混响。",
+            "如果用到失真，不要开太满，保留和弦的清晰度。",
+        ],
+    },
+    "postrock": {
+        "name": "后摇",
+        "sound": "电吉他 + 弦乐 + 贝斯 + 鼓组 + 合成器铺底：从安静铺陈逐渐堆叠、爆发再回落，情绪靠层层推进。",
+        "mix": [
+            "前段留白、吉他干净；中后段逐渐加入弦乐、失真吉他和更满的鼓，做出“渐强—爆发—回落”的结构。",
+            "弦乐与合成器铺底把声场铺满（左右分开），电吉他可以叠两轨（一左一右）形成墙一样的质感。",
+            "鼓组在后段可以更响、更满，但底鼓和贝斯要一直对齐；注意整体不要削波。",
+            "长混响（1.8–3 秒）配合延迟，让吉他/弦乐有辽阔的空间感。",
+        ],
+    },
+    "rnb": {
+        "name": "舒缓 R&B",
+        "sound": "人声/主旋律 + 钢琴 + 合成器铺底 + 贝斯 + 鼓组：慢板律动、和声丰满、节奏有“拖后”的松弛感。",
+        "mix": [
+            "人声/主旋律最前；钢琴和合成器铺底做的和声要柔、要宽，退后 6–10 dB。",
+            "鼓组做简洁的慢板律动（底鼓/军鼓/轻镲片），可以带一点反拍或拖后的感觉；贝斯与底鼓对齐。",
+            "可以给铺底或钢琴加一点合唱/延迟，让和声更丝滑；注意不要让中频发浑。",
+            "混响中等（1.2–2.0 秒），人声保持清晰。",
+        ],
+    },
+    "healing_piano": {
+        "name": "治愈钢琴",
+        "sound": "钢琴为主角，弦乐 / 大提琴 / 竖琴做柔和铺垫，没有鼓：安静、温暖、像一段可以被反复聆听的独白。",
+        "mix": [
+            "钢琴放中间靠前，保留它的自然动态；弦乐铺底退后 8–12 dB，只做柔和的背景。",
+            "不要用重压缩或太亮的 EQ；可以稍微提升钢琴的木质感（低频 100–250 Hz 轻轻保留）。",
+            "混响选温暖的大厅/房间（1.8–3 秒），湿声别盖过钢琴的颗粒。",
+            "如果拍号是 3/4：突出“强—弱—弱”的摇摆，左手轻、右手旋律可以更歌唱些。",
+        ],
+    },
+    "epic": {
+        "name": "史诗管弦",
+        "sound": "小提琴主奏 + 弦乐群 + 合唱 + 定音鼓 + 竖琴：宏大的管弦编制，D 小调，层层堆叠、气势磅礴。",
+        "mix": [
+            "弦乐群铺满左右，合唱放在中间偏后做“厚”的底色；主旋律（小提琴）放中间靠前。",
+            "定音鼓点在段落转折与高潮重音上，有重量但不要每拍都砸。",
+            "混响像大音乐厅/史诗场景（2.2–3.2 秒），低频注意别被混响糊掉。",
+            "能量要有层次：前奏收、A/A′ 渐起、B 推高、A″ 最满、尾奏落下来。",
         ],
     },
     "generic": {
@@ -148,7 +316,16 @@ def _collect(project: dict):
     form = [s for s in form if isinstance(s, dict)]
     style = project.get("style") if isinstance(project.get("style"), dict) else {}
     sid = str(style.get("id") or project.get("style_id") or "generic").strip().lower()
-    style_note = _STYLE_NOTES.get(sid, _STYLE_NOTES["generic"])
+    # 风格提示：优先按 id 命中（24 风格都有内嵌条目）；再按 family / cover_theme 复用家族提示；最后通用
+    style_note = _STYLE_NOTES.get(sid)
+    if style_note is None:
+        for key in (style.get("family"), style.get("cover_theme")):
+            cand = str(key or "").strip().lower()
+            if cand in _STYLE_NOTES:
+                style_note = _STYLE_NOTES[cand]
+                break
+    if style_note is None:
+        style_note = _STYLE_NOTES["generic"]
     tracks = project.get("tracks") if isinstance(project.get("tracks"), list) else []
     tracks = [t for t in tracks if isinstance(t, dict)]
     instruments = project.get("instruments") if isinstance(project.get("instruments"), list) else []
@@ -189,6 +366,7 @@ def _collect(project: dict):
     title_options = [str(t) for t in title_options if str(t).strip()]
     return {
         "form": form, "style": style, "sid": sid, "style_note": style_note, "tracks": tracks,
+        "category": str(style.get("category") or "").strip(),
         "inst_names": inst_names, "info": info, "bpm": bpm, "meter": meter, "total_beats": total_beats,
         "duration": duration, "lead": lead, "lead_notes": lead_notes, "chords": chords, "motif": motif,
         "rhythm": rhythm, "cover": cover, "suno": suno, "title_options": title_options,
@@ -222,6 +400,7 @@ def _build_guide(project: dict) -> str:
     title = str(project.get("title") or "未命名作品")
     style_name = str(style.get("name") or style_note.get("name") or "音乐")
     style_en = str(style.get("name_en") or "").strip()
+    category = str(ctx.get("category") or "").strip()
     mood = str(project.get("mood") or "—").strip() or "—"
     # 标语优先用封面标语（与封面一致，通常是这首歌的专属 slogan），再回退风格 tagline
     tagline = str(ctx["cover"].get("tagline") or style.get("tagline") or "").strip()
@@ -273,10 +452,12 @@ def _build_guide(project: dict) -> str:
     add("|---|---|")
     add(f"| 曲名 | 《{title}》 |")
     add(f"| 曲风 | {style_name}{('（' + style_en + '）') if style_en else ''} |")
+    if category:
+        add(f"| 类别 | {category} |")
     add(f"| 情绪关键词 | {mood} |")
     add(f"| 速度 | {bpm:g} BPM（每分钟 {bpm:g} 个四分音符拍；一拍约 {60.0 / bpm if bpm else 0:.2f} 秒） |")
     add(f"| 拍号 | {meter}（每小节 {fmt_beats(bpb)} 拍） |")
-    add(f"| 调式 | {info['tonic_name']} {info['mode_text']}（{info['key_text']}，{info['key_label']}）；音阶：{' '.join(info['scale_names'])} |")
+    add(f"| 调式 | {info['display_label']}；音阶：{' '.join(info['scale_names'])} |")
     add(f"| 时长 / 规模 | 约 {duration:.0f} 秒，共 {total_bars} 小节、{len(form)} 个段落 |")
     add(f"| 复杂度 | {complexity_cn} |")
     add(f"| 乐器 | {'、'.join(instruments) if instruments else '—'} |")
@@ -303,15 +484,14 @@ def _build_guide(project: dict) -> str:
     add("")
 
     # 风格小知识
-    add(f"### 关于「{style_note.get('name', style_name)}」")
+    add(f"### 关于「{style_note.get('name', style_name)}」" + (f"（{category}）" if category else ""))
     add("")
     add(f"- **听感**：{style_note.get('sound', '')}")
     for tip in style_note.get("mix", [])[:3]:
         add(f"- {tip}")
-    if ctx["sid"] == "egyptian":
-        add("- **重要说明**：古埃及音乐没有录音留存，今天听到的“古埃及风格”多是现代人的复原想象。本曲是受古埃及题材启发的原创创作，不是对古代音乐的“还原”。")
-    if ctx["sid"] == "opera":
-        add("- **说明**：本曲是借用歌剧的配器与气势写出的原创器乐/人声作品，不是某部真实歌剧的选段。")
+    caveat = str(style_note.get("caveat") or "").strip()
+    if caveat:
+        add(f"- **重要说明**：{caveat}")
     add("")
 
     # 乐器分工
@@ -372,7 +552,10 @@ def _build_guide(project: dict) -> str:
     add("")
     add(f"- **BPM = {bpm:g}**：一分钟 {bpm:g} 拍；一拍是“四分音符”。脚打拍子时，每踩一下就是 1 拍。")
     add(f"- **拍号 {meter}**：每小节 {fmt_beats(bpb)} 拍。")
-    if meter == "6/8" or abs(bpb - 3.0) < 0.01:
+    meter_clean = meter.replace(" ", "")
+    if "3/4" in meter_clean or (abs(bpb - 3.0) < 0.01 and "4" in meter_clean and "8" not in meter_clean):
+        add("- **3/4 怎么数**：每小节数“**1**、2、3”，第 1 拍最重，第 2、3 拍轻——像圆舞曲/华尔兹一样“强—弱—弱”地摇摆。本曲按四分音符拍记录，1 小节 = 3 拍。")
+    elif "6/8" in meter_clean or abs(bpb - 3.0) < 0.01:
         add("- **6/8 怎么数**：一小节有 6 个八分音符，但通常不数成 6 个一样重的拍，而是数成两大拍：“**1**-2-3、**2**-2-3”，重音在第 1 个和第 4 个八分音符上，像摇篮或舞步一样有摇摆感。本曲 MIDI 按四分音符拍记录，所以 1 小节 = 3 拍 = 6 个八分音符。")
     else:
         add("- **4/4 怎么数**：每小节数“1、2、3、4”。第 1 拍最重，第 3 拍次重，第 2、4 拍轻一点；这就是“强弱次强”的律动感。")
@@ -414,15 +597,17 @@ def _build_guide(project: dict) -> str:
             add(f"  - **{_section_name(section)}**：{' | '.join(syms)}")
         add("")
         add("- 伴奏乐器（竖琴/钢琴/吉他/羽管键琴）通常把和弦音拆开依次弹（**琶音**），或同时按成一个和弦（**柱式**）。主旋律在强拍上多落在和弦音上，听起来就稳。")
-        add("- 记住几个常见标记：`D` = 大三和弦；`Bm` = 小三和弦（`m` 表示小调/小三度）；`7` = 七和弦；`sus4` = 挂四和弦（用四度音替代三度音）。")
+        add("- 记住几个常见标记：`D` = 大三和弦；`Bm` = 小三和弦（`m` 表示小调/小三度）；`dim` = 减三和弦（根音 + 小三度 + 减五度）；`aug` = 增三和弦；`7` = 七和弦；`sus4` = 挂四和弦（用四度音替代三度音）。")
     else:
         add("- 和弦是几个音叠在一起同时发声（比如 D 大三和弦 = D + F# + A），决定一小节的“底色”。本工程未提供和弦数据，可以按 `score.md` 的简谱和伴奏轨来理解和声。")
     add("")
 
-    add("### 6. 调式、音阶与“1=D”")
+    add(f"### 6. 调式、音阶与“{info['key_label']}”")
     add("")
+    if info["mode"] not in ("major", "minor"):
+        add(f"- 本曲用的是 **{info['key_display']}**（{info['key_text']}），不是普通大调或小调。它的音阶是 **{' '.join(info['scale_names'])}**，听感关键词：{info.get('mode_mood') or '—'}。简谱 1 仍然是主音 {info['tonic_name']}，2–7 按这条音阶往上排，所以 3、6、7 级等与常见大小调不同——这正是这首歌独特气质的来源。")
     add(f"- 本曲调号是 **{info['key_label']}**，音阶是 **{' '.join(info['scale_names'])}**。简谱里的 1–7 就是这条音阶的七个音级（首调唱名 do re mi fa sol la si）。")
-    add(f"- “1=D” 的意思是：数字 1 对应音名 D（本谱无点的 1 = {note_name(info['tonic_ref_midi'])}）。换成 C 调时，1 就对应 C；数字之间的关系不变，只是整体升高或降低。")
+    add(f"- “{info['key_label']}” 的意思是：数字 1 对应音名 {info['tonic_name']}（本谱无点的 1 = {note_name(info['tonic_ref_midi'])}）。换成别的调时，1 就对应那个调的主音；数字之间的关系不变，只是整体升高或降低。")
     add("- 只要主旋律用这条音阶里的音，听起来就不会“跑调”。这就是为什么 Agent 校验时要求“调内音”。")
     add("")
 
@@ -899,7 +1084,7 @@ def _build_guide(project: dict) -> str:
     add("- **MIDI 分轨**：每条轨一个标准 MIDI 文件（format 0，480 ticks/四分音符），含速度、拍号、调号、段落 marker、音轨名、Program Change、Note On/Off，打击乐在通道 9（第 10 通道）。")
     add("- **简谱**：由 lead 轨的真实音符按小节切分生成（`score.md`）；简谱数字与音名和音频里的主旋律一一对应；括号里的拍数精确到实际时值。")
     add("- **封面**：程序化生成（Pillow），1024×1024；按曲风调色板与场景构图，含中文标题、英文风格名、标语与乐器；同时生成 `cover_prompt.txt` 供 AI 出图使用。")
-    add("- **本曲数据**：BPM {bpm:g}、拍号 {meter}、调号 {info['key_label']}、总拍数 {fmt_beats(total_beats)}、{total_bars} 小节、{len(tracks)} 条轨、{len(chords)} 个和弦；生成时间：{project.get('created_at') or '—'}。")
+    add(f"- **本曲数据**：BPM {bpm:g}、拍号 {meter}、调号 {info['display_label']}、总拍数 {fmt_beats(total_beats)}、{total_bars} 小节、{len(tracks)} 条轨、{len(chords)} 个和弦；生成时间：{project.get('created_at') or '—'}。")
     add("")
     add("---")
     add("")
@@ -920,7 +1105,7 @@ def write_guide(project: dict, out_dir) -> str:
     """写 <out_dir>/guide.md；返回 "guide.md"。"""
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
-    (out_path / "guide.md").write_text(_build_guide(project), encoding="utf-8")
+    write_text_atomic(out_path / "guide.md", _build_guide(project))
     return "guide.md"
 
 

@@ -33,22 +33,38 @@ SCALES: dict[str, list[int]] = {
     "mixolydian": [0, 2, 4, 5, 7, 9, 10],
     "aeolian": [0, 2, 3, 5, 7, 8, 10],
     "ionian": [0, 2, 4, 5, 7, 9, 11],
+    # v1.2 新增调式
+    "locrian": [0, 1, 3, 5, 6, 8, 10],
+    "harmonic_minor": [0, 2, 3, 5, 7, 8, 11],
+    "phrygian_dominant": [0, 1, 4, 5, 7, 8, 10],  # Hijaz / 木卡姆色彩
 }
 
 MODE_ALIASES = {
-    "major": "major", "maj": "major", "ionian": "ionian", "大调": "major",
-    "minor": "minor", "min": "minor", "aeolian": "aeolian", "小调": "minor",
-    "dorian": "dorian", "多利亚": "dorian",
-    "phrygian": "phrygian", "弗里吉亚": "phrygian",
-    "lydian": "lydian", "利底亚": "lydian",
-    "mixolydian": "mixolydian", "混合利底亚": "mixolydian",
+    "major": "major", "maj": "major", "ionian": "ionian", "大调": "major", "大调（伊奥尼亚）": "major",
+    "minor": "minor", "min": "minor", "aeolian": "aeolian", "小调": "minor", "小调（爱奥尼亚 / 自然小调）": "minor",
+    "dorian": "dorian", "多利亚": "dorian", "多利亚调式": "dorian",
+    "phrygian": "phrygian", "弗里吉亚": "phrygian", "弗里吉亚调式": "phrygian",
+    "lydian": "lydian", "利底亚": "lydian", "利底亚调式": "lydian",
+    "mixolydian": "mixolydian", "混合利底亚": "mixolydian", "混合利底亚调式": "mixolydian",
+    "locrian": "locrian", "洛克里亚": "locrian", "洛克里亚调式": "locrian",
+    "harmonic_minor": "harmonic_minor", "harmonicminor": "harmonic_minor",
+    "和声小调": "harmonic_minor",
+    "phrygian_dominant": "phrygian_dominant", "phrygiandominant": "phrygian_dominant",
+    "hijaz": "phrygian_dominant", "弗里吉亚属": "phrygian_dominant", "弗里吉亚属调式": "phrygian_dominant",
 }
 
 MODE_CN = {
     "major": "大调", "ionian": "大调", "minor": "小调", "aeolian": "小调",
     "dorian": "多利亚调式", "phrygian": "弗里吉亚调式",
     "lydian": "利底亚调式", "mixolydian": "混合利底亚调式",
+    "locrian": "洛克里亚调式", "harmonic_minor": "和声小调",
+    "phrygian_dominant": "弗里吉亚属",
 }
+
+#: v1.2 可选的 9 种调式（与 data/options.json 的 modes[].id 一致）
+MODE_IDS = ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian", "harmonic_minor", "phrygian_dominant"]
+#: 12 个主音（升号侧拼写，与 data/options.json 的 keys 一致）
+KEY_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
 # 常用时值（拍）
 HALF = 2.0
@@ -103,9 +119,14 @@ def parse_key(key: str) -> tuple[int, str, str]:
     mode_raw = (match.group(2) or "major").strip().lower()
     mode = MODE_ALIASES.get(mode_raw)
     if mode is None:
-        mode = MODE_ALIASES.get(mode_raw.replace(" ", ""))
+        for variant in (mode_raw.replace(" ", ""), mode_raw.replace(" ", "_"), mode_raw.replace("-", "_"), mode_raw.replace("-", "")):
+            mode = MODE_ALIASES.get(variant)
+            if mode is not None:
+                break
     if mode is None:
-        raise ValueError(f"无法识别的调式：{mode_raw!r}（可用 major/minor/dorian 等）")
+        raise ValueError(f"无法识别的调式：{mode_raw!r}（可用 {'/'.join(MODE_IDS)} 等）")
+    if root not in NOTE_TO_PC:
+        raise ValueError(f"无法识别的调性主音：{root!r}")
     root_pc = NOTE_TO_PC[root]
     return root_pc, mode, root
 
@@ -223,6 +244,39 @@ def is_diatonic_chord(symbol: str, scale_pcs_list: list[int]) -> bool:
     return all(pc in pcs for pc in chord_pcs(symbol))
 
 
+def remap_progression_symbols(symbols: list[str], from_key: str, to_key: str) -> list[str]:
+    """把一串和弦记号从 from_key 的调内进行映射到 to_key 的调内进行。
+
+    规则（契约 V1.2 §3.1）：保留和弦在原调中的级数（根音在音阶中的位置），
+    再按目标音阶在该级数上「叠三度」构造三和弦，自动得出大三 / 小三 / 减三 / 增三；
+    少数无法归类的情况退化为大三和弦。例如 D major 的 [D, G, D, A] 映射到 D dorian
+    得到 [Dm, G, Dm, Am]。
+    """
+    from_pcs = scale_pcs(from_key)
+    to_pcs = scale_pcs(to_key)
+    out: list[str] = []
+    for symbol in symbols:
+        root_pc, _, _ = parse_chord(symbol)
+        if root_pc not in from_pcs:
+            raise ValueError(f"和弦 {symbol!r} 的根音不在原调 {from_key} 的音阶内，无法重映射")
+        degree = from_pcs.index(root_pc)
+        new_root = to_pcs[degree]
+        third = (to_pcs[(degree + 2) % 7] - new_root) % 12
+        fifth = (to_pcs[(degree + 4) % 7] - new_root) % 12
+        if (third, fifth) == (4, 7):
+            suffix = ""
+        elif (third, fifth) == (3, 7):
+            suffix = "m"
+        elif (third, fifth) == (3, 6):
+            suffix = "dim"
+        elif (third, fifth) == (4, 8):
+            suffix = "aug"
+        else:  # 极少见的叠置（如减五度+大三度），按大三和弦兜底，保证调内可用
+            suffix = ""
+        out.append(f"{pc_name(new_root)}{suffix}")
+    return out
+
+
 # ---------------------------------------------------------------------------
 # 拍号 / 节拍
 # ---------------------------------------------------------------------------
@@ -282,11 +336,12 @@ def normalize_meter(meter: str) -> str:
 
 
 __all__ = [
-    "NOTE_NAMES", "NOTE_TO_PC", "PC_TO_SHARP_NAME", "SCALES", "MODE_CN", "EPS",
+    "NOTE_NAMES", "NOTE_TO_PC", "PC_TO_SHARP_NAME", "SCALES", "MODE_CN", "MODE_IDS", "KEY_NAMES", "EPS",
     "midi_to_name", "name_to_midi", "pitch_class", "pc_name",
     "parse_key", "key_display_cn", "scale_pcs", "scale_notes",
     "scale_degree_pitches", "nearest_with_pcs",
     "parse_chord", "chord_pcs", "chord_name_cn", "chord_voicing", "is_diatonic_chord",
+    "remap_progression_symbols",
     "meter_beats_per_bar", "strong_beat_offsets", "bar_index", "beat_in_bar",
     "is_strong_beat", "normalize_meter",
 ]

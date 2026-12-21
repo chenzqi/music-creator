@@ -391,5 +391,134 @@ class TestModifyIntents(unittest.TestCase):
         self.assertIn("104", s)
 
 
+class TestV12StylesAndAdvanced(unittest.TestCase):
+    """v1.2：24 子风格别名、调式/调号/拍号/情绪走向解析。"""
+
+    def test_new_style_aliases(self):
+        expected = {
+            "古风": "guofeng",
+            "水墨空灵": "ink_ambient",
+            "新民乐": "newfolk",
+            "和风": "japanese",
+            "阿拉伯": "arabic",
+            "英伦摇滚": "britpop",
+            "后摇": "postrock",
+            "舒缓R&B": "rnb",
+            "治愈钢琴": "healing_piano",
+            "史诗管弦": "epic",
+            "lofi": "lofi",
+            "合成器浪潮": "synthwave",
+            "氛围电子": "ambient_electronic",
+            "抒情流行": "pop_ballad",
+            "治愈流行": "pop_healing",
+            "复古流行": "pop_retro",
+            "凯尔特": "celtic",
+            "中世纪": "medieval",
+            "巴洛克": "baroque",
+            "古埃及": "egyptian",
+            "歌剧": "opera",
+            "摇滚": "rock",
+            "流行": "pop",
+            "现代融合": "fusion",
+        }
+        for alias, sid in expected.items():
+            with self.subTest(alias=alias):
+                self.assertEqual(intent.find_styles(alias), [sid])
+
+    def test_alias_guards(self):
+        # “温和风格”不是和风；“国风与融合”是类别名；“民谣小提琴”是乐器
+        self.assertNotIn("japanese", intent.find_styles("温和风格"))
+        self.assertNotIn("guofeng", intent.find_styles("国风与融合"))
+        self.assertEqual(intent.find_styles("民谣小提琴"), [])
+        p = intent.extract_song_params("用民谣小提琴做一首凯尔特")
+        self.assertEqual(p["style_id"], "celtic")
+        self.assertEqual(p["instruments"], ["fiddle"])
+
+    def test_instruments_inside_style_names_are_not_extracted(self):
+        p = intent.extract_song_params("做一首治愈钢琴，情绪治愈")
+        self.assertEqual(p["style_id"], "healing_piano")
+        self.assertNotIn("instruments", p)
+        self.assertEqual(p["mood"], "治愈")
+        p2 = intent.extract_song_params("做一首古风，用笛子和古筝")
+        self.assertEqual(p2["style_id"], "guofeng")
+        self.assertEqual(p2["instruments"], ["dizi", "guzheng"])
+        self.assertNotIn("mood", p2)
+
+    def test_extract_key_mode_meter_arc(self):
+        p = intent.extract_song_params("做一首 D 多利亚的凯尔特民谣，60 秒")
+        self.assertEqual(p["style_id"], "celtic")
+        self.assertEqual(p["key"], "D")
+        self.assertEqual(p["mode"], "dorian")
+        self.assertEqual(p["duration_seconds"], 60)
+
+        p = intent.extract_song_params("来一首3/4拍的巴洛克，情绪走向安静→爆发")
+        self.assertEqual(p["style_id"], "baroque")
+        self.assertEqual(p["meter"], "3/4")
+        self.assertEqual(p["emotion_arc"], "calm_to_burst")
+        self.assertNotIn("mood", p, "“情绪走向”不应被当成情绪短语")
+
+        p = intent.extract_song_params("做一首降E大调的抒情流行，30秒，速度100")
+        self.assertEqual(p["style_id"], "pop_ballad")
+        self.assertEqual(p["key"], "D#")
+        self.assertEqual(p["mode"], "major")
+        self.assertEqual(p["duration_seconds"], 30)
+        self.assertEqual(p["bpm"], 100)
+        self.assertNotIn("emotion_arc", p)
+
+    def test_extract_mode_variants(self):
+        cases = {
+            "来一首和声小调的歌": ("harmonic_minor", None),
+            "来一首弗里吉亚属的歌": ("phrygian_dominant", None),
+            "来一首弗里吉亚调式的歌": ("phrygian", None),
+            "来一首利底亚调式的歌": ("lydian", None),
+            "来一首混合利底亚的歌": ("mixolydian", None),
+            "来一首洛克里亚调式的歌": ("locrian", None),
+            "来一首 A 小调的歌": ("minor", "A"),
+            "来一首 C 大调的歌": ("major", "C"),
+            "来一首 D 多利亚的歌": ("dorian", "D"),
+        }
+        for text, (mode, key) in cases.items():
+            with self.subTest(text=text):
+                p = intent.extract_song_params(text)
+                self.assertEqual(p.get("mode"), mode)
+                if key:
+                    self.assertEqual(p.get("key"), key)
+                else:
+                    self.assertNotIn("key", p)
+
+    def test_extract_meter_and_arc_variants(self):
+        self.assertEqual(intent.extract_song_params("来一首四四拍的歌").get("meter"), "4/4")
+        self.assertEqual(intent.extract_song_params("来一首六八拍的歌").get("meter"), "6/8")
+        self.assertEqual(intent.extract_song_params("来一首三四拍的歌").get("meter"), "3/4")
+        arcs = {
+            "来一首情绪平淡→渐燃的歌": "rise",
+            "来一首忧伤→释然走向的歌": "sad_to_relief",
+            "来一首欢快→温柔收尾的歌": "happy_to_soft",
+            "来一首热烈→平静的歌": "intense_to_calm",
+            "来一首平稳推进的歌": "steady",
+            "来一首情绪走向奇怪的歌": None,
+        }
+        for text, arc in arcs.items():
+            with self.subTest(text=text):
+                got = intent.extract_song_params(text).get("emotion_arc")
+                if arc is None:
+                    self.assertIsNone(got)
+                else:
+                    self.assertEqual(got, arc)
+
+    def test_knowledge_routing_for_new_styles(self):
+        for text in ("古风有什么特点", "lofi 是什么风格", "凯尔特民谣有什么特点", "史诗管弦是什么"):
+            with self.subTest(text=text):
+                self.assertTrue(intent.looks_like_knowledge_question(text, None))
+        for text in ("做一首古风", "来一首 lofi", "生成一首英伦摇滚", "来一首治愈钢琴"):
+            with self.subTest(text=text):
+                self.assertFalse(intent.looks_like_knowledge_question(text, None))
+
+    def test_style_change_note_uses_new_style_names(self):
+        r = parse("换成治愈钢琴风格")
+        self.assertEqual(r["actions"], [])
+        self.assertTrue(any("治愈钢琴" in n for n in r["notes"]), r["notes"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

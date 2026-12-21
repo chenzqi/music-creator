@@ -1,0 +1,22 @@
+{
+  "keys": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"],
+  "modes": [
+    {"id": "major", "name": "大调（伊奥尼亚）", "name_en": "Ionian / Major", "mood": "明亮、阳光、治愈、积极"},
+    {"id": "minor", "name": "小调（爱奥尼亚 / 自然小调）", "name_en": "Aeolian / Natural Minor", "mood": "忧伤、安静、低沉、温柔伤感"},
+    {"id": "dorian", "name": "多利亚调式", "name_en": "Dorian", "mood": "温柔小调、带希望、民谣、治愈、空灵"},
+    {"id": "phrygian", "name": "弗里吉亚调式", "name_en": "Phrygian", "mood": "异域、紧张、神秘、暗黑、中东感"},
+    {"id": "lydian", "name": "利底亚调式", "name_en": "Lydian", "mood": "梦幻、漂浮、奇幻、空灵"},
+    {"id": "mixolydian", "name": "混合利底亚调式", "name_en": "Mixolydian", "mood": "复古、松弛、慵懒、摇滚、乡村"},
+    {"id": "locrian", "name": "洛克里亚调式", "name_en": "Locrian", "mood": "诡异、悬疑（极少用）"},
+    {"id": "harmonic_minor", "name": "和声小调", "name_en": "Harmonic Minor", "mood": "戏剧、古典、异域"},
+    {"id": "phrygian_dominant", "name": "弗里吉亚属（Hijaz / 木卡姆色彩）", "name_en": "Phrygian Dominant", "mood": "阿拉伯、埃及、西域、神秘"}
+  ],
+  "emotion_arcs": [
+    {"id": "steady", "name": "平稳推进", "description": "默认：前奏轻 → A/A′ 逐步加厚 → B 推高 → A″ 最饱满 → 尾奏收束"},
+    {"id": "rise", "name": "平淡→渐燃", "description": "前半克制，后半逐渐升温"},
+    {"id": "calm_to_burst", "name": "安静→爆发", "description": "低能量开场，B 段起明显爆发"},
+    {"id": "sad_to_relief", "name": "忧伤→释然", "description": "低回开场，后段转暖升华、轻轻放下"},
+    {"id": "happy_to_soft", "name": "欢快→温柔收尾", "description": "中段热闹，后段回柔、温暖结束"},
+    {"id": "intense_to_calm", "name": "热烈→平静", "description": "开场饱满，后段逐步收束"}
+  ]
+}

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from test_audio_common import make_project, melodic_track, perc_track, tiny_project, workspace
+from test_audio_common import make_project, make_three_four_project, melodic_track, perc_track, tiny_project, workspace
 from music_agent.audio.midi import DIVISION, build_midi_bytes, write_midis
 
 
@@ -197,6 +197,81 @@ class MidiTest(unittest.TestCase):
             paths = write_midis(project, tmp)
             self.assertEqual(paths, [])
             self.assertTrue((Path(tmp) / "tracks").is_dir())
+
+
+class MidiV12Test(unittest.TestCase):
+    def _key_signature(self, project: dict):
+        parsed = parse_smf(build_midi_bytes(project, project["tracks"][0]))
+        metas = [e for e in parsed["events"] if e["type"] == "meta"]
+        ks = next(e for e in metas if e["kind"] == 0x59)["data"]
+        return struct.unpack(">bB", ks)
+
+    def test_v12_modes_key_signature(self):
+        """新调式的 MIDI 调号 = 该调式“母大调”的调号（mi: minor/harmonic_minor/phrygian_dominant 记 1）。"""
+        cases = [
+            ("D major", "major", (2, 0)), ("E minor", "minor", (1, 1)),
+            ("D dorian", "dorian", (0, 0)), ("A phrygian", "phrygian", (-1, 0)),
+            ("C lydian", "lydian", (1, 0)), ("G mixolydian", "mixolydian", (0, 0)),
+            ("B locrian", "locrian", (0, 0)), ("A harmonic_minor", "harmonic_minor", (0, 1)),
+            ("D phrygian_dominant", "phrygian_dominant", (-2, 1)),
+        ]
+        note = [{"start": 0.0, "dur": 1.0, "pitch": 60, "vel": 90, "section": "A"}]
+        for key, mode, expected in cases:
+            for with_mode in (True, False):
+                project = tiny_project([melodic_track("piano", note)], bpm=120, total_beats=4.0)
+                project["key"] = key
+                if with_mode:
+                    project["mode"] = mode
+                else:
+                    project.pop("mode", None)
+                self.assertEqual(self._key_signature(project), expected, f"{key} (mode字段={with_mode})")
+        # 旧项目无 mode / 无 scale 时也按 key 解析
+        project = make_project()
+        project["key"] = "D dorian"
+        project.pop("mode", None)
+        self.assertEqual(self._key_signature(project), (0, 0))
+        # 非法/未知调式后缀 → 回退大调调号（不崩）
+        project = make_project()
+        project["key"] = "D whatever_mode"
+        project.pop("mode", None)
+        self.assertEqual(self._key_signature(project), (2, 0))
+
+    def test_v12_34_time_signature_markers_and_ticks(self):
+        project = make_three_four_project()
+        parsed = parse_smf(build_midi_bytes(project, project["tracks"][0]))
+        metas = [e for e in parsed["events"] if e["type"] == "meta"]
+        timesig = next(e for e in metas if e["kind"] == 0x58)["data"]
+        self.assertEqual(tuple(timesig), (3, 2, 24, 8))  # 3/4 → 分子 3、分母 4（dd=2）
+        markers = [(e["tick"], e["data"].decode("utf-8")) for e in metas if e["kind"] == 0x06]
+        self.assertEqual(len(markers), 6)
+        # 段落起点（拍）→ tick：intro 0、A 3 拍、A2 9 拍、B 15 拍、A3 21 拍、outro 27 拍
+        self.assertEqual([t for t, _ in markers], [0, 3 * DIVISION, 9 * DIVISION, 15 * DIVISION, 21 * DIVISION, 27 * DIVISION])
+        self.assertEqual([name for _, name in markers], ["前奏", "A 段", "A′ 段", "B 段", "A″ 段", "尾奏"])
+        ons = sorted((e["tick"], e["data"][0]) for e in parsed["events"] if e["type"] == "midi" and (e["status"] & 0xF0) == 0x90)
+        lead = project["tracks"][0]["notes"]
+        self.assertEqual(len(ons), len(lead))
+        # 第 1 小节有 6 个八分音符（每 0.5 拍 = 240 ticks）
+        self.assertEqual([t for t, _ in ons[:6]], [0, 240, 480, 720, 960, 1200])
+        # 3/4 的 lead 音符 tick 与 start*480 一致
+        self.assertEqual(ons, sorted((int(round(n["start"] * DIVISION)), int(n["pitch"])) for n in lead))
+        # 所有音符合法（tick 非负、音高 0..127）
+        self.assertTrue(all(0 <= p <= 127 for _, p in ons))
+
+    def test_v12_all_24_style_tracks_midi_ok(self):
+        """不同拍号/调式/新风格（含 6/8、3/4、4/4）的工程都能量出合法 MIDI。"""
+        from test_audio_common import V12_STYLE_ORDER, v12_style_project
+
+        for sid in V12_STYLE_ORDER:
+            project = v12_style_project(sid)
+            with workspace() as tmp:
+                paths = write_midis(project, tmp)
+                self.assertEqual(len(paths), len(project["tracks"]), sid)
+                for rel in paths:
+                    data = (Path(tmp) / rel).read_bytes()
+                    parsed = parse_smf(data)
+                    self.assertEqual(parsed["format"], 0, sid)
+                    self.assertTrue(parsed["ended"], sid)
+                    self.assertEqual(parsed["division"], 480, sid)
 
 
 if __name__ == "__main__":

@@ -16,6 +16,8 @@ import re
 import struct
 from pathlib import Path
 
+from .state import write_bytes_atomic
+
 DIVISION = 480  # ticks per quarter note
 
 _GM_PROGRAMS = {
@@ -103,22 +105,70 @@ def _parse_meter(project: dict) -> tuple:
     return 4, 4
 
 
+_NOTE_PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+
+# 调式 → 母大调主音相对本调主音的半音偏移（用于 MIDI 调号）。v1.2：
+#   D dorian → C 大调(0)；A phrygian → F 大调(-1)；C lydian → G 大调(+1)；
+#   G mixolydian → C 大调(0)；B locrian → C 大调(0)；A harmonic_minor → C 大调(0)；
+#   D phrygian_dominant → 母小调 G 小调 → Bb 大调(-2)。
+_MODE_PARENT_MAJOR_OFFSET = {
+    "major": 0, "ionian": 0, "dorian": -2, "phrygian": -4, "lydian": -5,
+    "mixolydian": -7, "minor": -9, "aeolian": -9, "locrian": -11,
+    "harmonic_minor": -9, "phrygian_dominant": -4,
+}
+_MODE_ALIASES = {
+    "major": "major", "maj": "major", "ionian": "major", "大调": "major",
+    "minor": "minor", "min": "minor", "aeolian": "minor", "小调": "minor",
+    "dorian": "dorian", "多利亚": "dorian", "多利亚调式": "dorian",
+    "phrygian": "phrygian", "弗里吉亚": "phrygian", "弗里吉亚调式": "phrygian",
+    "lydian": "lydian", "利底亚": "lydian", "利底亚调式": "lydian",
+    "mixolydian": "mixolydian", "混合利底亚": "mixolydian", "混合利底亚调式": "mixolydian",
+    "locrian": "locrian", "洛克里亚": "locrian", "洛克里亚调式": "locrian",
+    "harmonic_minor": "harmonic_minor", "harmonic minor": "harmonic_minor", "和声小调": "harmonic_minor",
+    "phrygian_dominant": "phrygian_dominant", "phrygian dominant": "phrygian_dominant",
+    "hijaz": "phrygian_dominant", "弗里吉亚属": "phrygian_dominant",
+}
+_MINORISH_MODES = ("minor", "harmonic_minor", "phrygian_dominant")
+_MAJOR_KEY_SIG_BY_PC = {0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: 7, 5: -1, 10: -2, 3: -3, 8: -4}
+
+
+def _mode_from_text(text: str) -> str:
+    """把 mode / key 后缀文本解析成调式 id；不认识返回空串。"""
+    t = re.sub(r"\s+", " ", str(text or "").strip().lower().replace("-", "_"))
+    if t in _MODE_ALIASES:
+        return _MODE_ALIASES[t]
+    t2 = t.replace(" ", "_")
+    if t2 in _MODE_ALIASES:
+        return _MODE_ALIASES[t2]
+    return ""
+
+
 def _parse_key(project: dict) -> tuple:
-    """返回 (sf, mi) 或 None。sf: -7..7；mi: 0 大调 / 1 小调。"""
+    """返回 (sf, mi) 或 None。sf: -7..7；mi: 0 大调 / 1 小调。
+
+    v1.2 支持全部调式（dorian/phrygian/lydian/mixolydian/locrian/harmonic_minor/
+    phrygian_dominant）：调号取该调式“母大调”的调号；mi 对 minor / harmonic_minor /
+    phrygian_dominant 记 1，其余记 0（MIDI 只有大/小两种调号字节）。
+    """
     key = str(project.get("key") or "").strip()
-    if not key:
-        return None
     text = key.replace("♯", "#").replace("♭", "b")
-    m = re.match(r"^\s*([A-Ga-g])([#b]?)\s*(major|minor|maj|min|大调|小调|m|M)?", text)
+    mode_hint = str(project.get("mode") or "").strip().lower()
+    mode = _mode_from_text(mode_hint) if mode_hint and mode_hint != "auto" else ""
+    if not key and not mode:
+        return None
+    m = re.match(r"^\s*([A-Ga-g])([#b]?)\s*(.*)$", text)
     if not m:
         return None
-    note = m.group(1).upper() + m.group(2)
-    mode_text = (m.group(3) or "").lower()
-    is_minor = mode_text in ("minor", "min", "小调", "m")
-    table = _MINOR_KEYS if is_minor else _MAJOR_KEYS
-    if note not in table:
-        return None
-    return table[note], (1 if is_minor else 0)
+    pc = _NOTE_PC[m.group(1).upper()] + (1 if m.group(2) == "#" else (-1 if m.group(2) == "b" else 0))
+    pc %= 12
+    if not mode:
+        mode = _mode_from_text((m.group(3) or "").strip()) or "major"
+    if mode not in _MODE_PARENT_MAJOR_OFFSET:
+        mode = "major"
+    parent_pc = (pc + _MODE_PARENT_MAJOR_OFFSET[mode]) % 12
+    sf = _MAJOR_KEY_SIG_BY_PC[parent_pc]
+    mi = 1 if mode in _MINORISH_MODES else 0
+    return sf, mi
 
 
 def _track_is_percussion(track: dict) -> bool:
@@ -277,7 +327,7 @@ def write_midis(project: dict, out_dir) -> list:
             continue
         rel = track_filename(track, index)
         data = build_midi_bytes(project, track, index)
-        (out_path / rel).write_bytes(data)
+        write_bytes_atomic(out_path / rel, data)
         paths.append(rel)
     return paths
 

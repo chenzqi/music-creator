@@ -503,6 +503,43 @@ def _h_set_bpm(project: dict, action: dict):
     return f"速度调整为 {value} BPM（时长约 {project.get('duration_seconds', 0):.1f} 秒，音符位置不变）", True
 
 
+def _prepare_section_regen(project: dict, context: dict, sid: str, count: int) -> str:
+    """为「只重新生成某一段（或改变某段能量）」准备上下文，返回给用户看的追加说明。
+
+    - A 段只有 2 小节时，A 段本身就是动机：必须同时换掉动机，A 开头才会与 motif 一起变化；
+    - A″ 段只有 2 小节时，原本是动机复制：改用倒影变奏重写，保证确有变化；
+    - 4 小节以上的主段：应答句循环错开 + 轮廓即兴 + 首句轮廓变体，让旋律与之前明显不同。
+    """
+    extra_note = ""
+    bars = _section(project, sid).get("bars")
+    if sid == "A" and bars == 2:
+        lead_track = _lead_track(project)
+        lead_inst = context["instruments"].get(lead_track.get("instrument_id"))
+        if lead_inst is not None:
+            motif_base = project.get("motif_seed", project.get("seed", 0))
+            new_motif_seed = engine.derive_seed(
+                motif_base, "motif-regen", project["section_seeds"][sid], count
+            )
+            kind = "answer"  # 2 小节 A 段重新生成：用动机的倒影轮廓重写，变化足够明显
+            motif = engine.make_motif(
+                context["style"], lead_inst, new_motif_seed, project.get("complexity", "standard"),
+                context["meter"], context["bpb"], context["scale_pcs"], contour_kind=kind,
+                chords=context.get("motif_chords"),
+            )
+            project["motif"] = motif
+            project["motif_seed"] = new_motif_seed
+            context["motif"] = motif
+            extra_note = "（A 段即动机，动机已一并重写）"
+    elif sid == "A3" and bars == 2:
+        # 2 小节的 A″ 段原本就是动机的复制；重新生成时改用「倒影变奏」，让它确实换一句
+        context["lead_variation_sections"] = {"A3"}
+        extra_note = "（以动机的倒影变奏重写 2 小节回归段）"
+    if sid in MAIN_SECTIONS and bars >= 4:
+        # 4 小节以上的段落：应答句循环错开 + 首句变体 + 轮廓即兴，让重新生成后的旋律与之前明显不同
+        context["lead_response_shift"] = {sid}
+    return extra_note
+
+
 def _h_set_energy(project: dict, action: dict):
     sid = _resolve_section(project, action.get("section"))
     delta = _as_float(action.get("delta"), "set_energy 的 delta")
@@ -522,6 +559,10 @@ def _h_set_energy(project: dict, action: dict):
         project.get("seed", 0), "energy", sid, f"{new_energy:g}", count
     )
     context = engine.build_context(project)
+    if sid in MAIN_SECTIONS:
+        # 与 regenerate_section 相同的可见变化保障：2 小节 A 段换动机 / 2 小节 A″ 段用倒影 /
+        # 4 小节以上主段错开应答循环。保证「更活泼一点」真的改旋律与节奏，而不只是改音量。
+        _prepare_section_regen(project, context, sid, count)
     _regenerate_sections(project, context, {sid})
     engine.refresh_derived(project)
     return f"「{label}」能量 {old:g} → {new_energy:g}：重新编排该段旋律、加花、伴奏与鼓点（其他段落保持逐音符不变）", True
@@ -539,32 +580,7 @@ def _h_regenerate_section(project: dict, action: dict):
         section_seeds[sid] = engine.derive_seed(project.get("seed", 0), "section-regen", sid, "auto", count)
     context = engine.build_context(project)
     label = engine.SECTION_CN.get(sid, sid)
-    extra_note = ""
-    bars = _section(project, sid).get("bars")
-    if sid == "A" and bars == 2:
-        # A 段只有 2 小节时，A 段本身就是动机：要让它「重新生成」有可见变化，
-        # 必须同时换动机（motif 仍是 A 段的材料来源，A 开头仍与 motif 一致）。
-        lead_track = _lead_track(project)
-        lead_inst = context["instruments"].get(lead_track.get("instrument_id"))
-        if lead_inst is not None:
-            motif_base = project.get("motif_seed", project.get("seed", 0))
-            new_motif_seed = engine.derive_seed(motif_base, "motif-regen", section_seeds[sid], count)
-            kind = "answer"  # 2 小节 A 段重新生成：用动机的倒影轮廓重写，变化足够明显
-            motif = engine.make_motif(
-                context["style"], lead_inst, new_motif_seed, project.get("complexity", "standard"),
-                context["meter"], context["bpb"], context["scale_pcs"], contour_kind=kind,
-            )
-            project["motif"] = motif
-            project["motif_seed"] = new_motif_seed
-            context["motif"] = motif
-            extra_note = "（A 段即动机，动机已一并重写）"
-    elif sid == "A3" and bars == 2:
-        # 2 小节的 A″ 段原本就是动机的复制；重新生成时改用「倒影变奏」，让它确实换一句
-        context["lead_variation_sections"] = {"A3"}
-        extra_note = "（以动机的倒影变奏重写 2 小节回归段）"
-    if sid in MAIN_SECTIONS and bars >= 4:
-        # 4 小节以上的段落：应答句循环错开一格 + 轮廓即兴，让重新生成后的旋律与之前明显不同
-        context["lead_response_shift"] = {sid}
+    extra_note = _prepare_section_regen(project, context, sid, count)
     _regenerate_sections(project, context, {sid}, force_intro_variation=(sid == "intro"))
     engine.refresh_derived(project)
     return f"重新生成「{label}」：该段旋律/伴奏已焕新{extra_note}，其他段落保持不变", True
@@ -589,6 +605,7 @@ def _h_regenerate_all(project: dict, action: dict):
     motif = engine.make_motif(
         context["style"], lead_inst, new_seed, project.get("complexity", "standard"),
         context["meter"], context["bpb"], context["scale_pcs"], contour_kind=motif_kind,
+        chords=context.get("motif_chords"),
     )
     project["motif"] = motif
     context["motif"] = motif
@@ -616,6 +633,7 @@ def _h_set_complexity(project: dict, action: dict):
         raise ValueError("主旋律轨使用了未知乐器，无法切换复杂度；请先 replace_lead")
     motif = engine.make_motif(
         context["style"], lead_inst, motif_base, value, context["meter"], context["bpb"], context["scale_pcs"],
+        chords=context.get("motif_chords"),
     )
     project["motif"] = motif
     context["motif"] = motif
@@ -802,6 +820,7 @@ def _h_replace_instrument(project: dict, action: dict):
         complexity = project.get("complexity", "standard")
         motif = engine.make_motif(
             context["style"], to_inst, base_seed, complexity, context["meter"], context["bpb"], context["scale_pcs"],
+            chords=context.get("motif_chords"),
         )
         project["motif"] = motif
         context["motif"] = motif
@@ -890,6 +909,7 @@ def _h_replace_lead(project: dict, action: dict):
     complexity = project.get("complexity", "standard")
     motif = engine.make_motif(
         context["style"], inst, base_seed, complexity, context["meter"], context["bpb"], context["scale_pcs"],
+        chords=context.get("motif_chords"),
     )
     project["motif"] = motif
     context["motif"] = motif

@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.2.0"
 APP_NAME = "谱梦师 MuseSmith"
 APP_TAGLINE = "AI 编曲制作陪练 · 把一句想法，做成一首属于你的歌"
 

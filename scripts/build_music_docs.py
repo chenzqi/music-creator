@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from music_agent.knowledge import get_instruments, get_lexicon, get_styles  # noqa: E402
+from music_agent.knowledge import get_instruments, get_lexicon, get_options, get_styles  # noqa: E402
 
 OUT = ROOT / "docs" / "music-basics.md"
 
@@ -23,6 +23,7 @@ def main() -> int:
     styles = get_styles()
     instruments = get_instruments()
     lexicon = get_lexicon()
+    options = get_options()
     lines: list[str] = []
     add = lines.append
 
@@ -56,12 +57,24 @@ def main() -> int:
             add(f"| {item['name']} | {item.get('note', '')} |")
         add("")
 
-    add("## 三、MuseSmith 精编的 8 个曲风")
+    add("## 三、MuseSmith 精编的 24 个曲风（8 大类）")
     add("")
-    add("> 每个曲风既能「讲给你听」，也能「直接拿来作曲」：BPM、调式、和弦进行、节奏型、推荐乐器都写进了风格卡。")
+    add("> 每个曲风既能「讲给你听」，也能「直接拿来作曲」：BPM、调式、和弦进行、节奏型、推荐乐器都写进了风格卡。v1.2 起共 24 个曲风，分为 8 大类。")
+    add("")
+    add("### 可选的调式（9 种）")
+    add("")
+    for m in options.get("modes", []):
+        add(f"- **{m.get('name')}**（`{m.get('id')}`，{m.get('name_en')}）：{m.get('mood', '')}")
+    add("")
+    add("### 情绪走向（6 种）")
+    add("")
+    for a in options.get("emotion_arcs", []):
+        add(f"- **{a.get('name')}**（`{a.get('id')}`）：{a.get('description', '')}")
+    add("")
+    add("> 调号可选 12 个主音（C–B，升号侧）；拍号可选 4/4、6/8，`pop_ballad`、`healing_piano`、`baroque` 额外支持 3/4。")
     add("")
     for s in styles:
-        add(f"### {s['name']}（{s['name_en']}）")
+        add(f"### {s['name']}（{s['name_en']}） · {s.get('category', '')}")
         add("")
         add(f"> {s.get('tagline', '')}")
         add("")

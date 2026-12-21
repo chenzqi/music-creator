@@ -12,14 +12,16 @@ render_preview(project, out_dir) -> "preview.wav"
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import math
+import re
 import wave
 from pathlib import Path
 
 import numpy as np
 
-from .state import update_state
+from .state import update_state, write_bytes_atomic
 
 SAMPLE_RATE = 44100
 TARGET_PEAK = 0.9
@@ -1012,6 +1014,22 @@ def _make_reverb_ir(rng, length: float = 1.25, decay: float = 0.17) -> list:
     return irs
 
 
+def _reverb_prepare(irs: list, n: int) -> tuple:
+    """预计算混响 IR 的频谱（供 master 与 stems 复用；同一 seed → 同一 IR）。"""
+    nfft = 1 << (n + len(irs[0]) - 1).bit_length()
+    specs = [np.fft.rfft(ir.astype(np.float32), nfft) for ir in irs]
+    return nfft, specs
+
+
+def _reverb_apply(send_mono: np.ndarray, nfft: int, ir_specs: list, n: int) -> np.ndarray:
+    """用预计算好的 IR 频谱做 FFT 卷积：单声道发送 → (2, n) float32 立体声湿声。"""
+    out = np.zeros((2, n), dtype=np.float32)
+    spec_send = np.fft.rfft(np.asarray(send_mono, dtype=np.float32), nfft)
+    for ch in range(2):
+        out[ch] = np.fft.irfft(spec_send * ir_specs[ch], nfft)[:n].astype(np.float32)
+    return out
+
+
 def _reverb(send_mono: np.ndarray, rng) -> np.ndarray:
     """FFT 卷积混响：单声道发送 × 立体声脉冲响应 → (2, N) float32。"""
     n = send_mono.shape[0]
@@ -1019,12 +1037,8 @@ def _reverb(send_mono: np.ndarray, rng) -> np.ndarray:
     if n < 4096:
         return out
     irs = _make_reverb_ir(rng)
-    nfft = 1 << (n + len(irs[0]) - 1).bit_length()
-    spec_send = np.fft.rfft(np.asarray(send_mono, dtype=np.float32), nfft)
-    for ch in range(2):
-        spec = spec_send * np.fft.rfft(irs[ch].astype(np.float32), nfft)
-        out[ch] = np.fft.irfft(spec, nfft)[:n].astype(np.float32)
-    return out
+    nfft, specs = _reverb_prepare(irs, n)
+    return _reverb_apply(send_mono, nfft, specs, n)
 
 
 # ---------------------------------------------------------------------------
@@ -1184,11 +1198,11 @@ def _resolve_duration(project: dict, tracks: list) -> tuple:
     return bpm, total_beats
 
 
-def synthesize_mix(project: dict, collect_stats: bool = False) -> dict:
-    """把 project 合成为立体声浮点音频（已做母带归一化）。
+def _render_track_buffers(project: dict) -> dict:
+    """逐轨合成 mono 缓冲（已按自动平衡缩放），供 synthesize_mix / render_stems 共用。
 
-    返回 {"audio": float32 (2, N), "sample_rate", "duration", "peak", "rms", "stats"}。
-    collect_stats=True 时 stats 含每条轨的合成贡献 RMS（相对值，便于调音/测试）。
+    返回 {"project", "form", "bpm", "total_beats", "duration_s", "n", "seed", "track_bufs"}；
+    track_bufs 每项含 buf(float32, n)、role、pan_l/pan_r、send_amt、timbre、gain、pan 等。
     """
     project = project if isinstance(project, dict) else {}
     tracks = project.get("tracks") if isinstance(project.get("tracks"), list) else []
@@ -1203,7 +1217,6 @@ def synthesize_mix(project: dict, collect_stats: bool = False) -> dict:
     energy_map = _track_energy(project)
 
     track_bufs: list = []
-    stats = []
     # 同音符缓存：同一首歌里大量重复的 (音色, 音高, 时值) 只合成一次
     pluck_cache: dict = {}
     sustain_cache: dict = {}
@@ -1286,15 +1299,36 @@ def synthesize_mix(project: dict, collect_stats: bool = False) -> dict:
 
     # 自动混音平衡：以实际合成的 RMS 为准，让主旋律最靠前、伴奏/低音/鼓从属
     adj_list = _auto_balance([{"role": b["norm_role"], "rms": b["rms"]} for b in track_bufs])
+    for b, a in zip(track_bufs, adj_list):
+        g = float(a)
+        b["buf"] *= g  # 原地缩放，省内存
+        b["adj"] = g
+        b["rms_adj"] = b["rms"] * g
+    return {
+        "project": project, "form": form, "bpm": bpm, "total_beats": total_beats,
+        "duration_s": duration_s, "n": n, "seed": seed, "track_bufs": track_bufs,
+    }
+
+
+def synthesize_mix(project: dict, collect_stats: bool = False) -> dict:
+    """把 project 合成为立体声浮点音频（已做母带归一化）。
+
+    返回 {"audio": float32 (2, N), "sample_rate", "duration", "peak", "rms", "stats"}。
+    collect_stats=True 时 stats 含每条轨的合成贡献 RMS（相对值，便于调音/测试）。
+    """
+    info = _render_track_buffers(project if isinstance(project, dict) else {})
+    form = info["form"]
+    bpm = info["bpm"]
+    total_beats = info["total_beats"]
+    n = info["n"]
+    seed = info["seed"]
+    track_bufs = info["track_bufs"]
+    stats = []
     mix = np.zeros((2, n), dtype=np.float32)
     send_mono = np.zeros(n, dtype=np.float32)
     tmp = np.empty(n, dtype=np.float32)
-    for b, a in zip(track_bufs, adj_list):
+    for b in track_bufs:
         buf = b["buf"]
-        g = float(a)
-        buf *= g  # 原地缩放，省内存
-        b["adj"] = g
-        b["rms_adj"] = b["rms"] * g
         if b["send_amt"] > 0.0:
             np.multiply(buf, b["send_amt"], out=tmp)
             send_mono += tmp
@@ -1312,7 +1346,7 @@ def synthesize_mix(project: dict, collect_stats: bool = False) -> dict:
                 "rms": b["rms_adj"],
                 "gain": b["gain"],
                 "pan": b["pan"],
-                "adj": g,
+                "adj": b["adj"],
             })
     track_bufs.clear()
 
@@ -1359,13 +1393,15 @@ def _write_wav(path: Path, audio: np.ndarray, sample_rate: int = SAMPLE_RATE) ->
     pcm = np.clip(data, -1.0, 1.0)
     pcm = np.round(pcm * 32767.0).astype("<i2")
     interleaved = np.ascontiguousarray(pcm.T.reshape(-1))
-    tmp = path.with_name(path.name + ".tmp")
-    with wave.open(str(tmp), "wb") as wav:
+    # 先写进内存，再用「唯一临时名 + replace 重试」落盘：避免并发写撞同一个 .tmp，
+    # 也避免 Windows 上旧 preview.wav 仍被响应/播放器句柄占用时替换失败。
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wav:
         wav.setnchannels(2)
         wav.setsampwidth(2)
         wav.setframerate(int(sample_rate))
         wav.writeframes(interleaved.tobytes())
-    tmp.replace(path)
+    write_bytes_atomic(path, buf.getvalue())
 
 
 def audio_fingerprint(project: dict) -> str:
@@ -1458,8 +1494,108 @@ def render_preview(project: dict, out_dir) -> str:
     return "preview.wav"
 
 
+def _fade_vector(n: int) -> np.ndarray:
+    """与 _finalize 相同的淡入(10ms)/淡出(0.65s) 包络，供 stems 逐轨使用。"""
+    f = np.ones(n, dtype=np.float32)
+    fi = min(n, int(0.010 * SAMPLE_RATE))
+    if fi > 1:
+        f[:fi] *= (0.5 - 0.5 * np.cos(np.linspace(0.0, math.pi, fi))).astype(np.float32)
+    fo = min(n, int(0.65 * SAMPLE_RATE))
+    if fo > 1:
+        f[-fo:] *= (0.5 + 0.5 * np.cos(np.linspace(0.0, math.pi, fo))).astype(np.float32)
+    return f
+
+
+def _stem_id(track: dict, index: int, used: set) -> str:
+    """stem 文件名用的安全 id（stems/<track_id>.wav 的 <track_id>）。"""
+    raw = str(track.get("id") or track.get("name") or f"track_{index + 1:02d}").strip()
+    safe = re.sub(r"[^A-Za-z0-9_\-]+", "_", raw).strip("_") or f"track_{index + 1:02d}"
+    safe = safe[:80]
+    base = safe
+    k = 2
+    while safe.lower() in used:
+        safe = f"{base}_{k}"
+        k += 1
+    used.add(safe.lower())
+    return safe
+
+
+def render_stems(project: dict, out_dir) -> list:
+    """为每条轨写 <out_dir>/stems/<track_id>.wav（44.1kHz/16bit/立体声）。
+
+    每轨 stem = 该轨在最终混音里的实际贡献：自身 gain、声像、自动平衡、混响发送
+    （每轨各自与同一 IR 卷积，线性叠加 = master 的混响）以及开头/结尾的淡入淡出。
+    所有 stems 以单位增益相加 ≈ pre-master 混音（与 master preview 只差母带软限幅/
+    归一化带来的微小差异）。不写 preview.wav、不改 project、不写 .audio_state.json。
+    返回相对路径列表（按 tracks 顺序，如 "stems/lead_tin_whistle.wav"）。
+    """
+    project = project if isinstance(project, dict) else {}
+    out_path = Path(out_dir)
+    stems_dir = out_path / "stems"
+    stems_dir.mkdir(parents=True, exist_ok=True)
+
+    info = _render_track_buffers(project)
+    n = info["n"]
+    seed = info["seed"]
+    track_bufs = info["track_bufs"]
+    if not track_bufs:
+        return []
+
+    # 1) 逐轨干声 + 各自的混响湿声 → 累加成 pre-master 混音；同时暂存 stems
+    rev_prepared = None
+    mix = np.zeros((2, n), dtype=np.float32)
+    stems = []
+    stem_peak = 0.0
+    for b in track_bufs:
+        buf = b["buf"]
+        stem = np.empty((2, n), dtype=np.float32)
+        np.multiply(buf, b["pan_l"], out=stem[0])
+        np.multiply(buf, b["pan_r"], out=stem[1])
+        if b["send_amt"] > 0.0 and float(np.max(np.abs(buf))) > 1e-7:
+            if rev_prepared is None:
+                rev_rng = np.random.default_rng((seed ^ 0x5EED) & 0x7FFFFFFF)
+                rev_prepared = _reverb_prepare(_make_reverb_ir(rev_rng), n)
+            nfft, specs = rev_prepared
+            wet = _reverb_apply(buf * b["send_amt"], nfft, specs, n)
+            wet *= _WET_GAIN
+            stem += wet
+            del wet
+        stem_peak = max(stem_peak, float(np.max(np.abs(stem))))
+        mix += stem
+        stems.append(stem)
+        b["buf"] = None  # 释放 mono 缓冲，降低峰值内存
+
+    # 2) 用与 render_preview 相同的母带链算 master，并求全局标量 g：
+    #    使 stems 相加的 RMS 尽量贴近 master，同时保证相加后的峰值 ≤ 0.995（不削波）。
+    master_audio, master_rms = _finalize(mix)
+    del master_audio
+    fade = _fade_vector(n)
+    mix[0] *= fade
+    mix[1] *= fade
+    faded_peak = float(np.max(np.abs(mix))) if mix.size else 0.0
+    faded_rms = float(np.sqrt(np.mean(mix.astype(np.float64) ** 2))) if mix.size else 0.0
+    del mix
+    g = 0.0
+    if master_rms > 1e-9 and faded_peak > 1e-9 and faded_rms > 1e-9 and stem_peak > 1e-9:
+        g = min(0.995 / faded_peak, master_rms / faded_rms, 0.995 / stem_peak)
+
+    # 3) 逐轨写 16-bit WAV
+    used: set = set()
+    paths = []
+    for index, (b, stem) in enumerate(zip(track_bufs, stems)):
+        stem[0] *= fade
+        stem[1] *= fade
+        if g > 0.0:
+            stem *= g
+        np.clip(stem, -0.999, 0.999, out=stem)
+        rel = "stems/" + _stem_id(b["track"], index, used) + ".wav"
+        _write_wav(out_path / rel, stem)
+        paths.append(rel)
+    return paths
+
+
 __all__ = [
     "SAMPLE_RATE", "TARGET_PEAK", "TIMBRES", "PERCUSSION_IDS",
-    "render_preview", "synthesize_mix", "analyze_wav", "audio_fingerprint",
+    "render_preview", "render_stems", "synthesize_mix", "analyze_wav", "audio_fingerprint",
     "resolve_timbre", "midi_to_hz",
 ]

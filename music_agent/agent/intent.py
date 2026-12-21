@@ -31,27 +31,69 @@ SECTION_NAMES = {
     "all": "整首",
 }
 
+# v1.2：24 个子风格（8 大类）。别名按“长词优先”匹配，注意“抒情流行/治愈流行/复古流行”要先于“流行”，
+# “英伦摇滚/后摇”与“摇滚”、“治愈钢琴”与“治愈”、“史诗管弦”与“史诗”等不要互相串台。
 STYLE_ALIASES: dict[str, list[str]] = {
-    "celtic": ["凯尔特民谣", "凯尔特", "塞尔特", "居尔特", "celtic"],
+    # 流行
+    "pop": ["流行歌曲", "流行乐", "华语流行", "流行", "pop"],
+    "pop_ballad": ["抒情流行", "流行抒情", "pop ballad", "pop_ballad", "ballad"],
+    "pop_healing": ["治愈流行", "流行治愈", "pop healing", "pop_healing"],
+    "pop_retro": ["复古流行", "流行复古", "pop retro", "pop_retro"],
+    # 电子
+    "lofi": ["lofi", "lo-fi", "低保真", "低保真音乐"],
+    "synthwave": ["synthwave", "synth wave", "合成器浪潮"],
+    "ambient_electronic": ["氛围电子", "环境电子", "ambient electronic", "ambient_electronic"],
+    # 国风与融合
+    "fusion": ["现代融合", "融合", "跨界", "fusion"],
+    "guofeng": ["古风", "国风音乐", "国风", "中国风", "guofeng"],
+    "ink_ambient": ["水墨空灵", "水墨风", "水墨", "ink ambient", "ink_ambient"],
+    "newfolk": ["新民乐", "新国乐", "newfolk", "new folk"],
+    # 世界民族
+    "celtic": ["凯尔特民谣", "凯尔特", "塞尔特", "居尔特", "民谣", "celtic"],
+    "egyptian": ["古埃及", "埃及", "尼罗河", "egyptian"],
+    "japanese": ["和风音乐", "和风", "日式", "日系", "japanese"],
+    "arabic": ["阿拉伯风", "阿拉伯", "中东", "arabic"],
+    # 摇滚与独立
+    "rock": ["摇滚乐", "摇滚", "rock"],
+    "britpop": ["英伦摇滚", "英式摇滚", "英伦", "britpop", "brit pop"],
+    "postrock": ["后摇滚", "后摇", "postrock", "post-rock"],
+    # 嘻哈/R&B
+    "rnb": ["舒缓r&b", "r&b", "rnb", "节奏布鲁斯", "rhythm and blues"],
+    # 纯音乐与氛围
+    "healing_piano": ["治愈钢琴", "钢琴治愈", "healing piano", "healing_piano"],
+    "epic": ["史诗管弦", "史诗交响", "史诗配乐", "epic"],
+    # 古典与戏剧
     "medieval": ["中世纪", "中古", "medieval"],
     "baroque": ["巴洛克", "baroque"],
-    "egyptian": ["古埃及", "埃及", "尼罗河", "egyptian"],
     "opera": ["歌剧", "美声", "opera"],
-    "rock": ["摇滚乐", "摇滚", "rock"],
-    "pop": ["流行歌曲", "流行乐", "华语流行", "流行", "pop"],
-    "fusion": ["现代融合", "融合", "跨界", "fusion"],
 }
 
 # 曲风中文名（用于提示语；数据缺失时也能给出中文）
 STYLE_NAMES: dict[str, str] = {
+    "pop": "流行",
+    "pop_ballad": "抒情流行",
+    "pop_healing": "治愈流行",
+    "pop_retro": "复古流行",
+    "lofi": "Lofi 低保真",
+    "synthwave": "Synthwave 合成器浪潮",
+    "ambient_electronic": "氛围电子",
+    "fusion": "现代融合",
+    "guofeng": "古风",
+    "ink_ambient": "水墨空灵",
+    "newfolk": "新民乐",
     "celtic": "凯尔特民谣",
+    "egyptian": "古埃及风格",
+    "japanese": "和风",
+    "arabic": "阿拉伯/中东",
+    "rock": "摇滚",
+    "britpop": "英伦摇滚",
+    "postrock": "后摇",
+    "rnb": "舒缓 R&B",
+    "healing_piano": "治愈钢琴",
+    "epic": "史诗管弦",
     "medieval": "中世纪",
     "baroque": "巴洛克",
-    "egyptian": "古埃及风格",
     "opera": "歌剧",
-    "rock": "摇滚",
-    "pop": "流行",
-    "fusion": "现代融合",
 }
 
 # 乐器：id -> (默认中文名, 别名列表)。别名按“长词优先”匹配，避免“大提琴/提琴”“电吉他/吉他”串台。
@@ -265,10 +307,31 @@ def _find_aliases(text: str, pattern: str, lookup: dict[str, str]):
     return found
 
 
+def _find_style_matches(text: str) -> list[tuple[int, int, str]]:
+    """曲风别名命中 [(start, end, style_id)]，带上下文保护（见 find_styles 说明）。"""
+    norm = _norm(text)
+    out: list[tuple[int, int, str]] = []
+    for start, end, sid in _find_aliases(norm, _STYLE_RE, _STYLE_LOOKUP):
+        token = norm[start:end]
+        tail = norm[end:end + 3]
+        prev = norm[start - 1:start] if start > 0 else ""
+        # “国风与融合”是类别名 → 不算 guofeng
+        if sid == "guofeng" and token == "国风" and tail.startswith("与融合"):
+            continue
+        # “温和风格”里的“和风” → 不算 japanese
+        if sid == "japanese" and token == "和风" and (prev in ("温", "柔", "暖") or tail.startswith("格")):
+            continue
+        # “民谣小提琴”是乐器名 → 不算 celtic
+        if sid == "celtic" and token == "民谣" and tail.startswith("小提琴"):
+            continue
+        out.append((start, end, sid))
+    return out
+
+
 def find_styles(text: str) -> list[str]:
     """文本里提到的曲风 id（按出现顺序去重）。"""
     out: list[str] = []
-    for _s, _e, sid in _find_aliases(_norm(text), _STYLE_RE, _STYLE_LOOKUP):
+    for _s, _e, sid in _find_style_matches(text):
         if sid not in out:
             out.append(sid)
     return out
@@ -416,7 +479,7 @@ def _parse_bpm(text: str) -> int | None:
 
 
 _MOOD_PHRASE_RE = re.compile(
-    r"(?:情绪|氛围|感觉|心情|情调|基调)\s*(?:想|要|改成|改为|换成|变成|调成|调整成|设定为|设为|调整为|为|是|：|:)?\s*[「《\"“']?"
+    r"(?:情绪|氛围|感觉|心情|情调|基调)(?!\s*走向)\s*(?:想|要|改成|改为|换成|变成|调成|调整成|设定为|设为|调整为|为|是|：|:)?\s*[「《\"“']?"
     r"([^，,。；;！!？?\n」》\"”']{1,24}?)[」》\"”']?(?=[，,。；;！!？?\n]|$)"
 )
 _MOOD_WANT_RE = re.compile(
@@ -1185,8 +1248,8 @@ _COMMON_MOOD_RE = _build_alias_table({w: [w, w] for w in COMMON_MOOD_WORDS})[0]
 def extract_mood_words(text: str) -> list[str]:
     """抽取文本中的情绪/画面词（长词优先、去重、跳过否定）。"""
     norm = _norm(text)
-    # 先屏蔽曲风词，避免“中世纪/古典”等当情绪词。
-    style_spans = [(s, e) for s, e, _ in _find_aliases(norm, _STYLE_RE, _STYLE_LOOKUP)]
+    # 先屏蔽曲风词，避免“中世纪/古典/治愈钢琴/史诗管弦”等被当成情绪词。
+    style_spans = [(s, e) for s, e, _sid in _find_style_matches(norm)]
     work = _mask_spans(norm, style_spans)
     out: list[str] = []
     for m in re.finditer(_COMMON_MOOD_RE, work):
@@ -1198,15 +1261,148 @@ def extract_mood_words(text: str) -> list[str]:
     return out
 
 
+# ---------------------------------------------------------------------------
+# v1.2 进阶设定：调式 / 调号 / 拍号 / 情绪走向（从消息里可选解析；UI 以 params 为主）
+# ---------------------------------------------------------------------------
+
+# 调式词（长词/具体词优先，避免“和声小调”被“小调”、“弗里吉亚属”被“弗里吉亚”截胡）
+_MODE_WORD_LIST: list[tuple[str, list[str]]] = [
+    ("phrygian_dominant", ["弗里吉亚属调式", "弗里吉亚属", "phrygian_dominant", "phrygian dominant", "hijaz"]),
+    ("harmonic_minor", ["和声小调", "harmonic_minor", "harmonic minor"]),
+    ("dorian", ["多利亚调式", "多利亚", "dorian"]),
+    ("phrygian", ["弗里吉亚调式", "弗里吉亚", "phrygian"]),
+    ("lydian", ["利底亚调式", "利底亚", "lydian"]),
+    ("mixolydian", ["混合利底亚调式", "混合利底亚", "mixolydian"]),
+    ("locrian", ["洛克里亚调式", "洛克里亚", "locrian"]),
+    ("minor", ["自然小调", "爱奥尼亚", "小调", "aeolian", "minor"]),
+    ("major", ["伊奥尼亚", "大调", "ionian", "major"]),
+]
+
+# 情绪走向词（长词优先；支持中文箭头与 -> 写法）
+_ARC_WORD_LIST: list[tuple[str, list[str]]] = [
+    ("calm_to_burst", ["安静→爆发", "安静->爆发", "安静到爆发", "安静爆发", "先抑后扬", "低开高走", "calm_to_burst"]),
+    ("rise", ["平淡→渐燃", "平淡->渐燃", "平淡到渐燃", "渐燃", "逐渐升温", "越来越燃", "层层递进", "rise"]),
+    ("sad_to_relief", ["忧伤→释然", "忧伤->释然", "忧伤到释然", "释然", "转暖升华", "sad_to_relief"]),
+    ("happy_to_soft", ["欢快→温柔", "欢快->温柔", "欢快温柔", "先热后柔", "happy_to_soft"]),
+    ("intense_to_calm", ["热烈→平静", "热烈->平静", "热烈到平静", "由热转静", "intense_to_calm"]),
+    ("steady", ["平稳推进", "平稳", "steady"]),
+]
+
+_FLAT_TO_SHARP = {"C": "B", "D": "C#", "E": "D#", "F": "E", "G": "F#", "A": "G#", "B": "A#"}
+
+_KEY_TAIL_CN = "大调|小调|多利亚调式|多利亚|弗里吉亚属|弗里吉亚|利底亚|混合利底亚|洛克里亚|和声小调|自然小调|调式|调(?!性)"
+_KEY_TAIL_EN = "major|minor|dorian|phrygian_dominant|phrygian dominant|phrygian|lydian|mixolydian|locrian|harmonic_minor|harmonic minor"
+_KEY_RE = re.compile(
+    rf"(?<![a-z0-9])([a-g]#?)\s*(?=(?:{_KEY_TAIL_CN})|(?:{_KEY_TAIL_EN})(?![a-z]))"
+)
+_METER_RE = re.compile(r"(?<![0-9])(3/4|4/4|6/8)(?![0-9])")
+
+
+def _find_alias_span(text: str, alias: str) -> int:
+    """在归一化文本里找别名的位置；纯英文别名要求词边界。找不到返回 -1。"""
+    alias = alias.lower()
+    if not alias:
+        return -1
+    if re.search(r"[a-z]", alias) and re.fullmatch(r"[a-z0-9 _'\-]+", alias):
+        m = re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", text)
+        return m.start() if m else -1
+    return text.find(alias)
+
+
+def _pick_mode(text: str) -> str | None:
+    norm = _norm(text)
+    best: tuple[int, int, str] | None = None
+    for mode_id, aliases in _MODE_WORD_LIST:
+        for alias in aliases:
+            pos = _find_alias_span(norm, alias)
+            if pos < 0:
+                continue
+            cand = (pos, -len(alias), mode_id)
+            if best is None or cand < best:
+                best = cand
+    return best[2] if best else None
+
+
+def _pick_arc(text: str) -> str | None:
+    norm = _norm(text).replace("->", "→").replace("—>", "→").replace("–>", "→")
+    best: tuple[int, int, str] | None = None
+    for arc_id, aliases in _ARC_WORD_LIST:
+        for alias in aliases:
+            pos = _find_alias_span(norm, alias)
+            if pos < 0:
+                continue
+            cand = (pos, -len(alias), arc_id)
+            if best is None or cand < best:
+                best = cand
+    return best[2] if best else None
+
+
+def _pick_key(text: str) -> str | None:
+    norm = _norm(text).replace("／", "/")
+    m = _KEY_RE.search(norm)
+    if not m:
+        return None
+    letter = m.group(1)[0].upper()
+    has_sharp = m.group(1).endswith("#")
+    start = m.start(1)
+    prev = norm[start - 1:start] if start > 0 else ""
+    if prev == "降" and not has_sharp:
+        return _FLAT_TO_SHARP.get(letter)
+    tonic = letter + ("#" if has_sharp else "")
+    if prev == "升" and not has_sharp:
+        tonic = letter + "#"
+    return tonic
+
+
+def _pick_meter(text: str) -> str | None:
+    norm = _norm(text).replace("／", "/")
+    m = _METER_RE.search(norm)
+    if m:
+        return m.group(1)
+    for word, value in (("三四拍", "3/4"), ("四四拍", "4/4"), ("六八拍", "6/8"), ("三拍子", "3/4")):
+        if word in norm:
+            return value
+    return None
+
+
+def extract_advanced_params(message: str) -> dict:
+    """从新歌描述里抽取 key/mode/meter/emotion_arc（可选；只包含识别到的键）。"""
+    text = message if isinstance(message, str) else ""
+    out: dict = {}
+    key = _pick_key(text)
+    if key:
+        out["key"] = key
+    mode = _pick_mode(text)
+    if mode:
+        out["mode"] = mode
+    meter = _pick_meter(text)
+    if meter:
+        out["meter"] = meter
+    arc = _pick_arc(text)
+    if arc:
+        out["emotion_arc"] = arc
+    return out
+
+
 def extract_song_params(message: str) -> dict:
     """从新歌描述里抽出可合并进 params 的字段（只包含识别到的键）。"""
     text = message if isinstance(message, str) else ""
     norm = _norm(text)
     out: dict = {}
-    styles = find_styles(norm)
+    style_matches = _find_style_matches(text)
+    styles = []
+    for _s, _e, sid in style_matches:
+        if sid not in styles:
+            styles.append(sid)
     if styles:
         out["style_id"] = styles[-1]
-    insts = find_instruments(text)
+    # 乐器：跳过落在曲风名里的词（如“治愈钢琴”里的“钢琴”、“古筝”不会误伤），保留真正的乐器提及。
+    style_spans = [(s, e) for s, e, _sid in style_matches]
+    insts = [
+        (s, e, iid)
+        for s, e, iid in find_instruments(text)
+        if not any(not (e <= a or s >= b) for a, b in style_spans)
+    ]
     if insts:
         seen = set()
         ids = []
@@ -1236,6 +1432,8 @@ def extract_song_params(message: str) -> dict:
             moods.append(word)
     if moods:
         out["mood"] = "、".join(moods)
+    # v1.2 进阶设定（若消息里明确提到）
+    out.update(extract_advanced_params(text))
     return out
 
 

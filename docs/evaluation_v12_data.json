@@ -1,0 +1,3353 @@
+{
+  "generated_at": "2026-12-21T13:03:14+08:00",
+  "base": "http://127.0.0.1:8423",
+  "styles_count": 24,
+  "categories": [
+    "流行",
+    "电子",
+    "国风与融合",
+    "世界民族",
+    "摇滚与独立",
+    "嘻哈/R&B",
+    "纯音乐与氛围",
+    "古典与戏剧"
+  ],
+  "modes": [
+    "major",
+    "minor",
+    "dorian",
+    "phrygian",
+    "lydian",
+    "mixolydian",
+    "locrian",
+    "harmonic_minor",
+    "phrygian_dominant"
+  ],
+  "emotion_arcs": [
+    "steady",
+    "rise",
+    "calm_to_burst",
+    "sad_to_relief",
+    "happy_to_soft",
+    "intense_to_calm"
+  ],
+  "substyles": [
+    {
+      "label": "pop_ballad",
+      "params": {
+        "style_id": "pop_ballad",
+        "instruments": [
+          "voice",
+          "piano",
+          "strings",
+          "bass",
+          "drum_kit"
+        ],
+        "mood": "温柔、深情、怀旧",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 6.19,
+      "project_id": "20261221-130314-229bbf",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 3
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "温柔·钢琴",
+      "bpm": 76,
+      "meter": "4/4",
+      "key": "C major",
+      "key_display": "C 大调",
+      "mode": "major",
+      "tonic": "C",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 37.89,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.4,
+        "A": 0.62,
+        "A2": 0.72,
+        "B": 0.86,
+        "A3": 0.94,
+        "outro": 0.38
+      },
+      "tracks": [
+        {
+          "id": "lead_voice",
+          "role": "lead",
+          "notes": 63
+        },
+        {
+          "id": "harmony_piano",
+          "role": "harmony",
+          "notes": 114
+        },
+        {
+          "id": "harmony_strings",
+          "role": "harmony",
+          "notes": 65
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 28
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 115
+        }
+      ],
+      "instruments": [
+        "人声",
+        "钢琴",
+        "弦乐组",
+        "贝斯",
+        "架子鼓"
+      ],
+      "file_count": 13,
+      "validation_clean": true
+    },
+    {
+      "label": "pop_healing",
+      "params": {
+        "style_id": "pop_healing",
+        "instruments": [
+          "voice",
+          "acoustic_guitar",
+          "piano",
+          "bass",
+          "drum_kit"
+        ],
+        "mood": "温暖、治愈、明亮",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 3.88,
+      "project_id": "20261221-130320-124e69",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 4
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "温暖·晴天",
+      "bpm": 96,
+      "meter": "4/4",
+      "key": "G major",
+      "key_display": "G 大调",
+      "mode": "major",
+      "tonic": "G",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 30.0,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.4,
+        "A": 0.6,
+        "A2": 0.68,
+        "B": 0.78,
+        "A3": 0.84,
+        "outro": 0.38
+      },
+      "tracks": [
+        {
+          "id": "lead_voice",
+          "role": "lead",
+          "notes": 75
+        },
+        {
+          "id": "harmony_acoustic_guitar",
+          "role": "harmony",
+          "notes": 151
+        },
+        {
+          "id": "harmony_piano",
+          "role": "harmony",
+          "notes": 160
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 36
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 118
+        }
+      ],
+      "instruments": [
+        "人声",
+        "木吉他",
+        "钢琴",
+        "贝斯",
+        "架子鼓"
+      ],
+      "file_count": 13,
+      "validation_clean": true
+    },
+    {
+      "label": "pop_retro",
+      "params": {
+        "style_id": "pop_retro",
+        "instruments": [
+          "voice",
+          "synth_pad",
+          "electric_guitar",
+          "bass",
+          "drum_kit"
+        ],
+        "mood": "复古、闪耀、热烈",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 5.94,
+      "project_id": "20261221-130324-f298ea",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 4
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "复古·霓虹",
+      "bpm": 112,
+      "meter": "4/4",
+      "key": "D major",
+      "key_display": "D 大调",
+      "mode": "major",
+      "tonic": "D",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 30.0,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        4,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.46,
+        "A": 0.68,
+        "A2": 0.76,
+        "B": 0.86,
+        "A3": 0.92,
+        "outro": 0.44
+      },
+      "tracks": [
+        {
+          "id": "lead_voice",
+          "role": "lead",
+          "notes": 95
+        },
+        {
+          "id": "harmony_synth_pad",
+          "role": "harmony",
+          "notes": 90
+        },
+        {
+          "id": "harmony_electric_guitar",
+          "role": "harmony",
+          "notes": 288
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 80
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 143
+        }
+      ],
+      "instruments": [
+        "人声",
+        "合成器铺底",
+        "电吉他",
+        "贝斯",
+        "架子鼓"
+      ],
+      "file_count": 13,
+      "validation_clean": true
+    },
+    {
+      "label": "lofi",
+      "params": {
+        "style_id": "lofi",
+        "instruments": [
+          "piano",
+          "acoustic_guitar",
+          "synth_pad",
+          "bass",
+          "drum_kit"
+        ],
+        "mood": "慵懒、安静、怀旧",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 5.63,
+      "project_id": "20261221-130330-ac8ab8",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 2
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "慵懒·夜行",
+      "bpm": 82,
+      "meter": "4/4",
+      "key": "D dorian",
+      "key_display": "D 多利亚调式",
+      "mode": "dorian",
+      "tonic": "D",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 35.12,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.42,
+        "A": 0.6,
+        "A2": 0.66,
+        "B": 0.74,
+        "A3": 0.8,
+        "outro": 0.4
+      },
+      "tracks": [
+        {
+          "id": "lead_piano",
+          "role": "lead",
+          "notes": 64
+        },
+        {
+          "id": "harmony_acoustic_guitar",
+          "role": "harmony",
+          "notes": 123
+        },
+        {
+          "id": "harmony_synth_pad",
+          "role": "harmony",
+          "notes": 58
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 36
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 84
+        }
+      ],
+      "instruments": [
+        "钢琴",
+        "木吉他",
+        "合成器铺底",
+        "贝斯",
+        "架子鼓"
+      ],
+      "file_count": 13,
+      "validation_clean": true
+    },
+    {
+      "label": "synthwave",
+      "params": {
+        "style_id": "synthwave",
+        "instruments": [
+          "synth_lead",
+          "synth_pad",
+          "electric_guitar",
+          "bass",
+          "drum_kit"
+        ],
+        "mood": "未来感、复古、辽阔",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 5.62,
+      "project_id": "20261221-130336-24b21c",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 2
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "未来感·落日",
+      "bpm": 100,
+      "meter": "4/4",
+      "key": "A minor",
+      "key_display": "A 小调",
+      "mode": "minor",
+      "tonic": "A",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 28.8,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.5,
+        "A": 0.72,
+        "A2": 0.8,
+        "B": 0.9,
+        "A3": 0.96,
+        "outro": 0.48
+      },
+      "tracks": [
+        {
+          "id": "lead_synth_lead",
+          "role": "lead",
+          "notes": 83
+        },
+        {
+          "id": "harmony_synth_pad",
+          "role": "harmony",
+          "notes": 74
+        },
+        {
+          "id": "harmony_electric_guitar",
+          "role": "harmony",
+          "notes": 224
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 64
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 120
+        }
+      ],
+      "instruments": [
+        "合成器主音",
+        "合成器铺底",
+        "电吉他",
+        "贝斯",
+        "架子鼓"
+      ],
+      "file_count": 13,
+      "validation_clean": true
+    },
+    {
+      "label": "ambient_electronic",
+      "params": {
+        "style_id": "ambient_electronic",
+        "instruments": [
+          "piano",
+          "synth_pad",
+          "synth_lead",
+          "harp"
+        ],
+        "mood": "空灵、漂浮、梦幻",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 7.43,
+      "project_id": "20261221-130342-48b292",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 4
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "空灵·光尘",
+      "bpm": 76,
+      "meter": "4/4",
+      "key": "C lydian",
+      "key_display": "C 利底亚调式",
+      "mode": "lydian",
+      "tonic": "C",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 37.89,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.34,
+        "A": 0.48,
+        "A2": 0.56,
+        "B": 0.66,
+        "A3": 0.74,
+        "outro": 0.32
+      },
+      "tracks": [
+        {
+          "id": "lead_piano",
+          "role": "lead",
+          "notes": 50
+        },
+        {
+          "id": "harmony_synth_pad",
+          "role": "harmony",
+          "notes": 46
+        },
+        {
+          "id": "harmony_synth_lead",
+          "role": "harmony",
+          "notes": 48
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 48
+        }
+      ],
+      "instruments": [
+        "钢琴",
+        "合成器铺底",
+        "合成器主音",
+        "竖琴"
+      ],
+      "file_count": 12,
+      "validation_clean": true
+    },
+    {
+      "label": "guofeng",
+      "params": {
+        "style_id": "guofeng",
+        "instruments": [
+          "dizi",
+          "guzheng",
+          "erhu",
+          "cello",
+          "frame_drum"
+        ],
+        "mood": "古韵、悠远、深情",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 3.85,
+      "project_id": "20261221-130349-f47640",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 3
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "古韵·古卷",
+      "bpm": 88,
+      "meter": "4/4",
+      "key": "D major",
+      "key_display": "D 大调",
+      "mode": "major",
+      "tonic": "D",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 32.73,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.44,
+        "A": 0.66,
+        "A2": 0.74,
+        "B": 0.84,
+        "A3": 0.92,
+        "outro": 0.42
+      },
+      "tracks": [
+        {
+          "id": "lead_dizi",
+          "role": "lead",
+          "notes": 82
+        },
+        {
+          "id": "harmony_guzheng",
+          "role": "harmony",
+          "notes": 72
+        },
+        {
+          "id": "harmony_erhu",
+          "role": "harmony",
+          "notes": 60
+        },
+        {
+          "id": "bass_cello",
+          "role": "bass",
+          "notes": 34
+        },
+        {
+          "id": "rhythm_frame_drum",
+          "role": "rhythm",
+          "notes": 54
+        }
+      ],
+      "instruments": [
+        "笛子",
+        "古筝",
+        "二胡",
+        "大提琴",
+        "框鼓"
+      ],
+      "file_count": 13,
+      "validation_clean": true
+    },
+    {
+      "label": "ink_ambient",
+      "params": {
+        "style_id": "ink_ambient",
+        "instruments": [
+          "dizi",
+          "guzheng",
+          "harp",
+          "synth_pad",
+          "strings"
+        ],
+        "mood": "空灵、幽静、留白",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 8.71,
+      "project_id": "20261221-130353-b580a0",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 6
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "空灵·墨色",
+      "bpm": 76,
+      "meter": "4/4",
+      "key": "E minor",
+      "key_display": "E 小调",
+      "mode": "minor",
+      "tonic": "E",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 37.89,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.33,
+        "A": 0.46,
+        "A2": 0.54,
+        "B": 0.64,
+        "A3": 0.72,
+        "outro": 0.32
+      },
+      "tracks": [
+        {
+          "id": "lead_dizi",
+          "role": "lead",
+          "notes": 55
+        },
+        {
+          "id": "harmony_guzheng",
+          "role": "harmony",
+          "notes": 48
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 48
+        },
+        {
+          "id": "harmony_synth_pad",
+          "role": "harmony",
+          "notes": 47
+        },
+        {
+          "id": "harmony_strings",
+          "role": "harmony",
+          "notes": 46
+        }
+      ],
+      "instruments": [
+        "笛子",
+        "古筝",
+        "竖琴",
+        "合成器铺底",
+        "弦乐组"
+      ],
+      "file_count": 13,
+      "validation_clean": true
+    },
+    {
+      "label": "newfolk",
+      "params": {
+        "style_id": "newfolk",
+        "instruments": [
+          "dizi",
+          "erhu",
+          "guzheng",
+          "bass",
+          "drum_kit"
+        ],
+        "mood": "活力、明亮、自信",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 4.1,
+      "project_id": "20261221-130402-e2675a",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 7
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "活力·节拍",
+      "bpm": 108,
+      "meter": "4/4",
+      "key": "D major",
+      "key_display": "D 大调",
+      "mode": "major",
+      "tonic": "D",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 31.11,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        4,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.46,
+        "A": 0.68,
+        "A2": 0.76,
+        "B": 0.86,
+        "A3": 0.94,
+        "outro": 0.44
+      },
+      "tracks": [
+        {
+          "id": "lead_dizi",
+          "role": "lead",
+          "notes": 102
+        },
+        {
+          "id": "harmony_erhu",
+          "role": "harmony",
+          "notes": 76
+        },
+        {
+          "id": "harmony_guzheng",
+          "role": "harmony",
+          "notes": 88
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 46
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 146
+        }
+      ],
+      "instruments": [
+        "笛子",
+        "二胡",
+        "古筝",
+        "贝斯",
+        "架子鼓"
+      ],
+      "file_count": 13,
+      "validation_clean": true
+    },
+    {
+      "label": "japanese",
+      "params": {
+        "style_id": "japanese",
+        "instruments": [
+          "flute",
+          "guzheng",
+          "harp",
+          "frame_drum"
+        ],
+        "mood": "静谧、清冷、唯美",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 4.35,
+      "project_id": "20261221-130406-8736e9",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 5
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "静谧·纸灯",
+      "bpm": 84,
+      "meter": "4/4",
+      "key": "A minor",
+      "key_display": "A 小调",
+      "mode": "minor",
+      "tonic": "A",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 34.29,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.4,
+        "A": 0.58,
+        "A2": 0.66,
+        "B": 0.78,
+        "A3": 0.86,
+        "outro": 0.38
+      },
+      "tracks": [
+        {
+          "id": "lead_flute",
+          "role": "lead",
+          "notes": 59
+        },
+        {
+          "id": "harmony_guzheng",
+          "role": "harmony",
+          "notes": 72
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 72
+        },
+        {
+          "id": "rhythm_frame_drum",
+          "role": "rhythm",
+          "notes": 33
+        }
+      ],
+      "instruments": [
+        "长笛",
+        "古筝",
+        "竖琴",
+        "框鼓"
+      ],
+      "file_count": 12,
+      "validation_clean": true
+    },
+    {
+      "label": "arabic",
+      "params": {
+        "style_id": "arabic",
+        "instruments": [
+          "ney",
+          "lyre",
+          "cello",
+          "frame_drum"
+        ],
+        "mood": "神秘、异域、热烈",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 3.12,
+      "project_id": "20261221-130410-df2431",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 5
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "神秘·沙丘",
+      "bpm": 88,
+      "meter": "4/4",
+      "key": "D phrygian_dominant",
+      "key_display": "D 弗里吉亚属",
+      "mode": "phrygian_dominant",
+      "tonic": "D",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 32.73,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.44,
+        "A": 0.64,
+        "A2": 0.72,
+        "B": 0.84,
+        "A3": 0.92,
+        "outro": 0.42
+      },
+      "tracks": [
+        {
+          "id": "lead_ney",
+          "role": "lead",
+          "notes": 78
+        },
+        {
+          "id": "harmony_lyre",
+          "role": "harmony",
+          "notes": 72
+        },
+        {
+          "id": "bass_cello",
+          "role": "bass",
+          "notes": 24
+        },
+        {
+          "id": "rhythm_frame_drum",
+          "role": "rhythm",
+          "notes": 54
+        }
+      ],
+      "instruments": [
+        "奈伊笛",
+        "里拉琴",
+        "大提琴",
+        "框鼓"
+      ],
+      "file_count": 12,
+      "validation_clean": true
+    },
+    {
+      "label": "britpop",
+      "params": {
+        "style_id": "britpop",
+        "instruments": [
+          "electric_guitar",
+          "acoustic_guitar",
+          "bass",
+          "drum_kit"
+        ],
+        "mood": "怀旧、热血、街角",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 3.39,
+      "project_id": "20261221-130413-00318d",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 6
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "怀旧·街角",
+      "bpm": 120,
+      "meter": "4/4",
+      "key": "G major",
+      "key_display": "G 大调",
+      "mode": "major",
+      "tonic": "G",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 28.0,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        4,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.48,
+        "A": 0.7,
+        "A2": 0.78,
+        "B": 0.88,
+        "A3": 0.94,
+        "outro": 0.46
+      },
+      "tracks": [
+        {
+          "id": "lead_electric_guitar",
+          "role": "lead",
+          "notes": 93
+        },
+        {
+          "id": "harmony_acoustic_guitar",
+          "role": "harmony",
+          "notes": 238
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 48
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 146
+        }
+      ],
+      "instruments": [
+        "电吉他",
+        "木吉他",
+        "贝斯",
+        "架子鼓"
+      ],
+      "file_count": 12,
+      "validation_clean": true
+    },
+    {
+      "label": "postrock",
+      "params": {
+        "style_id": "postrock",
+        "instruments": [
+          "electric_guitar",
+          "strings",
+          "bass",
+          "drum_kit",
+          "synth_pad"
+        ],
+        "mood": "辽阔、克制、爆发",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 7.66,
+      "project_id": "20261221-130417-8c4be0",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 9
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "辽阔·潮线",
+      "bpm": 112,
+      "meter": "4/4",
+      "key": "A minor",
+      "key_display": "A 小调",
+      "mode": "minor",
+      "tonic": "A",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 30.0,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        4,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.36,
+        "A": 0.54,
+        "A2": 0.64,
+        "B": 0.8,
+        "A3": 0.94,
+        "outro": 0.34
+      },
+      "tracks": [
+        {
+          "id": "lead_electric_guitar",
+          "role": "lead",
+          "notes": 75
+        },
+        {
+          "id": "harmony_strings",
+          "role": "harmony",
+          "notes": 73
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 24
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 118
+        },
+        {
+          "id": "harmony_synth_pad",
+          "role": "harmony",
+          "notes": 74
+        }
+      ],
+      "instruments": [
+        "电吉他",
+        "弦乐组",
+        "贝斯",
+        "架子鼓",
+        "合成器铺底"
+      ],
+      "file_count": 13,
+      "validation_clean": true
+    },
+    {
+      "label": "rnb",
+      "params": {
+        "style_id": "rnb",
+        "instruments": [
+          "voice",
+          "piano",
+          "synth_pad",
+          "bass",
+          "drum_kit"
+        ],
+        "mood": "慵懒、深情、夜晚",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 7.19,
+      "project_id": "20261221-130424-aff938",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 3
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "慵懒·丝绒",
+      "bpm": 80,
+      "meter": "4/4",
+      "key": "A minor",
+      "key_display": "A 小调",
+      "mode": "minor",
+      "tonic": "A",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 36.0,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.42,
+        "A": 0.62,
+        "A2": 0.7,
+        "B": 0.8,
+        "A3": 0.88,
+        "outro": 0.4
+      },
+      "tracks": [
+        {
+          "id": "lead_voice",
+          "role": "lead",
+          "notes": 80
+        },
+        {
+          "id": "harmony_piano",
+          "role": "harmony",
+          "notes": 162
+        },
+        {
+          "id": "harmony_synth_pad",
+          "role": "harmony",
+          "notes": 65
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 32
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 124
+        }
+      ],
+      "instruments": [
+        "人声",
+        "钢琴",
+        "合成器铺底",
+        "贝斯",
+        "架子鼓"
+      ],
+      "file_count": 13,
+      "validation_clean": true
+    },
+    {
+      "label": "healing_piano",
+      "params": {
+        "style_id": "healing_piano",
+        "instruments": [
+          "piano",
+          "strings",
+          "cello",
+          "harp"
+        ],
+        "mood": "治愈、宁静、柔和",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 4.86,
+      "project_id": "20261221-130432-0bf433",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 5
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "治愈·晨光",
+      "bpm": 76,
+      "meter": "4/4",
+      "key": "C major",
+      "key_display": "C 大调",
+      "mode": "major",
+      "tonic": "C",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 37.89,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.34,
+        "A": 0.5,
+        "A2": 0.58,
+        "B": 0.68,
+        "A3": 0.76,
+        "outro": 0.32
+      },
+      "tracks": [
+        {
+          "id": "lead_piano",
+          "role": "lead",
+          "notes": 60
+        },
+        {
+          "id": "harmony_strings",
+          "role": "harmony",
+          "notes": 52
+        },
+        {
+          "id": "bass_cello",
+          "role": "bass",
+          "notes": 24
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 60
+        }
+      ],
+      "instruments": [
+        "钢琴",
+        "弦乐组",
+        "大提琴",
+        "竖琴"
+      ],
+      "file_count": 12,
+      "validation_clean": true
+    },
+    {
+      "label": "epic",
+      "params": {
+        "style_id": "epic",
+        "instruments": [
+          "fiddle",
+          "strings",
+          "choir",
+          "timpani",
+          "harp"
+        ],
+        "mood": "宏大、悲壮、热血",
+        "duration_seconds": 30,
+        "complexity": "standard"
+      },
+      "ok": true,
+      "elapsed": 7.91,
+      "project_id": "20261221-130436-2ce727",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 3
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "宏大·远征",
+      "bpm": 92,
+      "meter": "4/4",
+      "key": "D minor",
+      "key_display": "D 小调",
+      "mode": "minor",
+      "tonic": "D",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 31.3,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.42,
+        "A": 0.64,
+        "A2": 0.74,
+        "B": 0.88,
+        "A3": 0.96,
+        "outro": 0.4
+      },
+      "tracks": [
+        {
+          "id": "lead_fiddle",
+          "role": "lead",
+          "notes": 66
+        },
+        {
+          "id": "harmony_strings",
+          "role": "harmony",
+          "notes": 66
+        },
+        {
+          "id": "harmony_choir",
+          "role": "harmony",
+          "notes": 62
+        },
+        {
+          "id": "rhythm_timpani",
+          "role": "rhythm",
+          "notes": 13
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 72
+        }
+      ],
+      "instruments": [
+        "小提琴（民谣提琴）",
+        "弦乐组",
+        "合唱",
+        "定音鼓",
+        "竖琴"
+      ],
+      "file_count": 13,
+      "validation_clean": true
+    }
+  ],
+  "modes_test": [
+    {
+      "label": "D dorian",
+      "params": {
+        "instruments": [
+          "voice",
+          "piano",
+          "bass",
+          "drum_kit"
+        ],
+        "mood": "测试调式",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "style_id": "pop",
+        "mode": "dorian",
+        "key": "D"
+      },
+      "ok": true,
+      "elapsed": 3.84,
+      "project_id": "20261221-130444-845650",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 4
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "测试调式·心跳",
+      "bpm": 112,
+      "meter": "4/4",
+      "key": "D dorian",
+      "key_display": "D 多利亚调式",
+      "mode": "dorian",
+      "tonic": "D",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 30.0,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        4,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.46,
+        "A": 0.7,
+        "A2": 0.78,
+        "B": 0.88,
+        "A3": 0.93,
+        "outro": 0.44
+      },
+      "tracks": [
+        {
+          "id": "lead_voice",
+          "role": "lead",
+          "notes": 67
+        },
+        {
+          "id": "harmony_piano",
+          "role": "harmony",
+          "notes": 216
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 50
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 160
+        }
+      ],
+      "instruments": [
+        "人声",
+        "钢琴",
+        "贝斯",
+        "架子鼓"
+      ],
+      "file_count": 12,
+      "validation_clean": true
+    },
+    {
+      "label": "A phrygian",
+      "params": {
+        "instruments": [
+          "electric_guitar",
+          "bass",
+          "drum_kit"
+        ],
+        "mood": "测试调式",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "style_id": "rock",
+        "mode": "phrygian",
+        "key": "A"
+      },
+      "ok": true,
+      "elapsed": 4.35,
+      "project_id": "20261221-130448-e9b05a",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 8
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "测试调式·失真",
+      "bpm": 132,
+      "meter": "4/4",
+      "key": "A phrygian",
+      "key_display": "A 弗里吉亚调式",
+      "mode": "phrygian",
+      "tonic": "A",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 32.73,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        4,
+        4,
+        2,
+        4,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.5,
+        "A": 0.74,
+        "A2": 0.82,
+        "B": 0.92,
+        "A3": 0.96,
+        "outro": 0.48
+      },
+      "tracks": [
+        {
+          "id": "lead_electric_guitar",
+          "role": "lead",
+          "notes": 109
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 120
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 209
+        },
+        {
+          "id": "harmony_electric_guitar",
+          "role": "harmony",
+          "notes": 432
+        }
+      ],
+      "instruments": [
+        "电吉他",
+        "贝斯",
+        "架子鼓"
+      ],
+      "file_count": 12,
+      "validation_clean": true
+    },
+    {
+      "label": "C lydian",
+      "params": {
+        "instruments": [
+          "piano",
+          "strings",
+          "cello",
+          "harp"
+        ],
+        "mood": "测试调式",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "style_id": "healing_piano",
+        "mode": "lydian",
+        "key": "C"
+      },
+      "ok": true,
+      "elapsed": 5.87,
+      "project_id": "20261221-130453-f4d653",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 3
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "测试调式·晨光",
+      "bpm": 76,
+      "meter": "4/4",
+      "key": "C lydian",
+      "key_display": "C 利底亚调式",
+      "mode": "lydian",
+      "tonic": "C",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 37.89,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.34,
+        "A": 0.5,
+        "A2": 0.58,
+        "B": 0.68,
+        "A3": 0.76,
+        "outro": 0.32
+      },
+      "tracks": [
+        {
+          "id": "lead_piano",
+          "role": "lead",
+          "notes": 60
+        },
+        {
+          "id": "harmony_strings",
+          "role": "harmony",
+          "notes": 50
+        },
+        {
+          "id": "bass_cello",
+          "role": "bass",
+          "notes": 24
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 60
+        }
+      ],
+      "instruments": [
+        "钢琴",
+        "弦乐组",
+        "大提琴",
+        "竖琴"
+      ],
+      "file_count": 12,
+      "validation_clean": true
+    },
+    {
+      "label": "G mixolydian",
+      "params": {
+        "instruments": [
+          "electric_guitar",
+          "acoustic_guitar",
+          "bass",
+          "drum_kit"
+        ],
+        "mood": "测试调式",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "style_id": "britpop",
+        "mode": "mixolydian",
+        "key": "G"
+      },
+      "ok": true,
+      "elapsed": 3.85,
+      "project_id": "20261221-130459-a38be9",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 6
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "测试调式·街角",
+      "bpm": 120,
+      "meter": "4/4",
+      "key": "G mixolydian",
+      "key_display": "G 混合利底亚调式",
+      "mode": "mixolydian",
+      "tonic": "G",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 28.0,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        4,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.48,
+        "A": 0.7,
+        "A2": 0.78,
+        "B": 0.88,
+        "A3": 0.94,
+        "outro": 0.46
+      },
+      "tracks": [
+        {
+          "id": "lead_electric_guitar",
+          "role": "lead",
+          "notes": 93
+        },
+        {
+          "id": "harmony_acoustic_guitar",
+          "role": "harmony",
+          "notes": 238
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 48
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 146
+        }
+      ],
+      "instruments": [
+        "电吉他",
+        "木吉他",
+        "贝斯",
+        "架子鼓"
+      ],
+      "file_count": 12,
+      "validation_clean": true
+    },
+    {
+      "label": "B locrian",
+      "params": {
+        "instruments": [
+          "voice",
+          "piano",
+          "bass",
+          "drum_kit"
+        ],
+        "mood": "测试调式",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "style_id": "pop",
+        "mode": "locrian",
+        "key": "B"
+      },
+      "ok": true,
+      "elapsed": 3.83,
+      "project_id": "20261221-130502-c7536e",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 5
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "测试调式·心跳",
+      "bpm": 112,
+      "meter": "4/4",
+      "key": "B locrian",
+      "key_display": "B 洛克里亚调式",
+      "mode": "locrian",
+      "tonic": "B",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 30.0,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        4,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.46,
+        "A": 0.7,
+        "A2": 0.78,
+        "B": 0.88,
+        "A3": 0.93,
+        "outro": 0.44
+      },
+      "tracks": [
+        {
+          "id": "lead_voice",
+          "role": "lead",
+          "notes": 67
+        },
+        {
+          "id": "harmony_piano",
+          "role": "harmony",
+          "notes": 228
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 50
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 159
+        }
+      ],
+      "instruments": [
+        "人声",
+        "钢琴",
+        "贝斯",
+        "架子鼓"
+      ],
+      "file_count": 12,
+      "validation_clean": true
+    },
+    {
+      "label": "A harmonic_minor",
+      "params": {
+        "instruments": [
+          "flute",
+          "harpsichord",
+          "cello"
+        ],
+        "mood": "测试调式",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "style_id": "baroque",
+        "mode": "harmonic_minor",
+        "key": "A"
+      },
+      "ok": true,
+      "elapsed": 3.83,
+      "project_id": "20261221-130506-6776e5",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 5
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "测试调式·赋格",
+      "bpm": 100,
+      "meter": "4/4",
+      "key": "A harmonic_minor",
+      "key_display": "A 和声小调",
+      "mode": "harmonic_minor",
+      "tonic": "A",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 28.8,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.45,
+        "A": 0.68,
+        "A2": 0.76,
+        "B": 0.86,
+        "A3": 0.93,
+        "outro": 0.43
+      },
+      "tracks": [
+        {
+          "id": "lead_flute",
+          "role": "lead",
+          "notes": 65
+        },
+        {
+          "id": "harmony_harpsichord",
+          "role": "harmony",
+          "notes": 72
+        },
+        {
+          "id": "bass_cello",
+          "role": "bass",
+          "notes": 40
+        }
+      ],
+      "instruments": [
+        "长笛",
+        "羽管键琴",
+        "大提琴"
+      ],
+      "file_count": 11,
+      "validation_clean": true
+    },
+    {
+      "label": "D phrygian_dominant",
+      "params": {
+        "instruments": [
+          "ney",
+          "lyre",
+          "cello",
+          "frame_drum"
+        ],
+        "mood": "测试调式",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "style_id": "arabic",
+        "key": "D",
+        "mode": "phrygian_dominant"
+      },
+      "ok": true,
+      "elapsed": 3.08,
+      "project_id": "20261221-130510-f0b734",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 5
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "测试调式·沙丘",
+      "bpm": 88,
+      "meter": "4/4",
+      "key": "D phrygian_dominant",
+      "key_display": "D 弗里吉亚属",
+      "mode": "phrygian_dominant",
+      "tonic": "D",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 32.73,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.44,
+        "A": 0.64,
+        "A2": 0.72,
+        "B": 0.84,
+        "A3": 0.92,
+        "outro": 0.42
+      },
+      "tracks": [
+        {
+          "id": "lead_ney",
+          "role": "lead",
+          "notes": 78
+        },
+        {
+          "id": "harmony_lyre",
+          "role": "harmony",
+          "notes": 72
+        },
+        {
+          "id": "bass_cello",
+          "role": "bass",
+          "notes": 24
+        },
+        {
+          "id": "rhythm_frame_drum",
+          "role": "rhythm",
+          "notes": 54
+        }
+      ],
+      "instruments": [
+        "奈伊笛",
+        "里拉琴",
+        "大提琴",
+        "框鼓"
+      ],
+      "file_count": 12,
+      "validation_clean": true
+    },
+    {
+      "label": "F# dorian",
+      "params": {
+        "instruments": [
+          "flute",
+          "guzheng",
+          "harp",
+          "frame_drum"
+        ],
+        "mood": "测试调式",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "style_id": "japanese",
+        "mode": "dorian",
+        "key": "F#"
+      },
+      "ok": true,
+      "elapsed": 4.6,
+      "project_id": "20261221-130513-ac78a6",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 3
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "测试调式·纸灯",
+      "bpm": 84,
+      "meter": "4/4",
+      "key": "F# dorian",
+      "key_display": "F# 多利亚调式",
+      "mode": "dorian",
+      "tonic": "F#",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 34.29,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.4,
+        "A": 0.58,
+        "A2": 0.66,
+        "B": 0.78,
+        "A3": 0.86,
+        "outro": 0.38
+      },
+      "tracks": [
+        {
+          "id": "lead_flute",
+          "role": "lead",
+          "notes": 59
+        },
+        {
+          "id": "harmony_guzheng",
+          "role": "harmony",
+          "notes": 72
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 72
+        },
+        {
+          "id": "rhythm_frame_drum",
+          "role": "rhythm",
+          "notes": 34
+        }
+      ],
+      "instruments": [
+        "长笛",
+        "古筝",
+        "竖琴",
+        "框鼓"
+      ],
+      "file_count": 12,
+      "validation_clean": true
+    }
+  ],
+  "meters_test": [
+    {
+      "label": "pop_ballad 3/4",
+      "params": {
+        "style_id": "pop_ballad",
+        "instruments": [
+          "voice",
+          "piano",
+          "strings",
+          "bass",
+          "drum_kit"
+        ],
+        "mood": "三拍子圆舞",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "meter": "3/4"
+      },
+      "ok": true,
+      "elapsed": 5.1,
+      "project_id": "20261221-130518-8dbbbb",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 2
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "三拍子圆舞·钢琴",
+      "bpm": 72,
+      "meter": "3/4",
+      "key": "C major",
+      "key_display": "C 大调",
+      "mode": "major",
+      "tonic": "C",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 30.0,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.4,
+        "A": 0.62,
+        "A2": 0.72,
+        "B": 0.86,
+        "A3": 0.94,
+        "outro": 0.38
+      },
+      "tracks": [
+        {
+          "id": "lead_voice",
+          "role": "lead",
+          "notes": 49
+        },
+        {
+          "id": "harmony_piano",
+          "role": "harmony",
+          "notes": 74
+        },
+        {
+          "id": "harmony_strings",
+          "role": "harmony",
+          "notes": 62
+        },
+        {
+          "id": "bass_bass",
+          "role": "bass",
+          "notes": 18
+        },
+        {
+          "id": "rhythm_drum_kit",
+          "role": "rhythm",
+          "notes": 90
+        }
+      ],
+      "instruments": [
+        "人声",
+        "钢琴",
+        "弦乐组",
+        "贝斯",
+        "架子鼓"
+      ],
+      "file_count": 13,
+      "validation_clean": true
+    },
+    {
+      "label": "healing_piano 3/4",
+      "params": {
+        "style_id": "healing_piano",
+        "instruments": [
+          "piano",
+          "strings",
+          "cello",
+          "harp"
+        ],
+        "mood": "三拍子圆舞",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "meter": "3/4"
+      },
+      "ok": true,
+      "elapsed": 4.35,
+      "project_id": "20261221-130523-97ec5f",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 3
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "三拍子圆舞·晨光",
+      "bpm": 72,
+      "meter": "3/4",
+      "key": "C major",
+      "key_display": "C 大调",
+      "mode": "major",
+      "tonic": "C",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 30.0,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.34,
+        "A": 0.5,
+        "A2": 0.58,
+        "B": 0.68,
+        "A3": 0.76,
+        "outro": 0.32
+      },
+      "tracks": [
+        {
+          "id": "lead_piano",
+          "role": "lead",
+          "notes": 48
+        },
+        {
+          "id": "harmony_strings",
+          "role": "harmony",
+          "notes": 45
+        },
+        {
+          "id": "bass_cello",
+          "role": "bass",
+          "notes": 18
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 48
+        }
+      ],
+      "instruments": [
+        "钢琴",
+        "弦乐组",
+        "大提琴",
+        "竖琴"
+      ],
+      "file_count": 12,
+      "validation_clean": true
+    },
+    {
+      "label": "baroque 3/4",
+      "params": {
+        "style_id": "baroque",
+        "instruments": [
+          "flute",
+          "harpsichord",
+          "cello"
+        ],
+        "mood": "三拍子圆舞",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "meter": "3/4"
+      },
+      "ok": true,
+      "elapsed": 4.1,
+      "project_id": "20261221-130527-0dcb92",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 4
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "三拍子圆舞·赋格",
+      "bpm": 100,
+      "meter": "3/4",
+      "key": "C major",
+      "key_display": "C 大调",
+      "mode": "major",
+      "tonic": "C",
+      "emotion_arc": {
+        "id": "steady",
+        "name": "平稳推进"
+      },
+      "duration_seconds": 32.4,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        4,
+        4,
+        2,
+        4,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.45,
+        "A": 0.68,
+        "A2": 0.76,
+        "B": 0.86,
+        "A3": 0.93,
+        "outro": 0.43
+      },
+      "tracks": [
+        {
+          "id": "lead_flute",
+          "role": "lead",
+          "notes": 80
+        },
+        {
+          "id": "harmony_harpsichord",
+          "role": "harmony",
+          "notes": 92
+        },
+        {
+          "id": "bass_cello",
+          "role": "bass",
+          "notes": 46
+        }
+      ],
+      "instruments": [
+        "长笛",
+        "羽管键琴",
+        "大提琴"
+      ],
+      "file_count": 11,
+      "validation_clean": true
+    }
+  ],
+  "arcs_test": [
+    {
+      "label": "celtic arc=rise",
+      "params": {
+        "style_id": "celtic",
+        "instruments": [
+          "tin_whistle",
+          "harp",
+          "bodhran"
+        ],
+        "mood": "雨夜、温暖、怀旧",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "emotion_arc": "rise"
+      },
+      "ok": true,
+      "elapsed": 3.86,
+      "project_id": "20261221-130531-4fbe8e",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 8
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "雨夜·锡笛",
+      "bpm": 96,
+      "meter": "6/8",
+      "key": "D major",
+      "key_display": "D 大调",
+      "mode": "major",
+      "tonic": "D",
+      "emotion_arc": {
+        "id": "rise",
+        "name": "平淡→渐燃"
+      },
+      "duration_seconds": 33.75,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        4,
+        4,
+        2,
+        4,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.36,
+        "A": 0.62,
+        "A2": 0.73,
+        "B": 0.9,
+        "A3": 0.99,
+        "outro": 0.34
+      },
+      "tracks": [
+        {
+          "id": "lead_tin_whistle",
+          "role": "lead",
+          "notes": 80
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 92
+        },
+        {
+          "id": "rhythm_bodhran",
+          "role": "rhythm",
+          "notes": 73
+        }
+      ],
+      "instruments": [
+        "锡笛",
+        "竖琴",
+        "宝思兰鼓"
+      ],
+      "file_count": 11,
+      "validation_clean": true
+    },
+    {
+      "label": "celtic arc=calm_to_burst",
+      "params": {
+        "style_id": "celtic",
+        "instruments": [
+          "tin_whistle",
+          "harp",
+          "bodhran"
+        ],
+        "mood": "雨夜、温暖、怀旧",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "emotion_arc": "calm_to_burst"
+      },
+      "ok": true,
+      "elapsed": 3.84,
+      "project_id": "20261221-130535-2334b8",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 5
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "雨夜·锡笛",
+      "bpm": 96,
+      "meter": "6/8",
+      "key": "D major",
+      "key_display": "D 大调",
+      "mode": "major",
+      "tonic": "D",
+      "emotion_arc": {
+        "id": "calm_to_burst",
+        "name": "安静→爆发"
+      },
+      "duration_seconds": 33.75,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        4,
+        4,
+        2,
+        4,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.32,
+        "A": 0.56,
+        "A2": 0.68,
+        "B": 0.92,
+        "A3": 1.0,
+        "outro": 0.3
+      },
+      "tracks": [
+        {
+          "id": "lead_tin_whistle",
+          "role": "lead",
+          "notes": 80
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 76
+        },
+        {
+          "id": "rhythm_bodhran",
+          "role": "rhythm",
+          "notes": 64
+        }
+      ],
+      "instruments": [
+        "锡笛",
+        "竖琴",
+        "宝思兰鼓"
+      ],
+      "file_count": 11,
+      "validation_clean": true
+    },
+    {
+      "label": "celtic arc=sad_to_relief",
+      "params": {
+        "style_id": "celtic",
+        "instruments": [
+          "tin_whistle",
+          "harp",
+          "bodhran"
+        ],
+        "mood": "雨夜、温暖、怀旧",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "emotion_arc": "sad_to_relief"
+      },
+      "ok": true,
+      "elapsed": 3.84,
+      "project_id": "20261221-130539-73df13",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 7
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "雨夜·锡笛",
+      "bpm": 96,
+      "meter": "6/8",
+      "key": "D major",
+      "key_display": "D 大调",
+      "mode": "major",
+      "tonic": "D",
+      "emotion_arc": {
+        "id": "sad_to_relief",
+        "name": "忧伤→释然"
+      },
+      "duration_seconds": 33.75,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        4,
+        4,
+        2,
+        4,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.38,
+        "A": 0.6,
+        "A2": 0.67,
+        "B": 0.89,
+        "A3": 1.0,
+        "outro": 0.34
+      },
+      "tracks": [
+        {
+          "id": "lead_tin_whistle",
+          "role": "lead",
+          "notes": 80
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 92
+        },
+        {
+          "id": "rhythm_bodhran",
+          "role": "rhythm",
+          "notes": 74
+        }
+      ],
+      "instruments": [
+        "锡笛",
+        "竖琴",
+        "宝思兰鼓"
+      ],
+      "file_count": 11,
+      "validation_clean": true
+    },
+    {
+      "label": "celtic arc=happy_to_soft",
+      "params": {
+        "style_id": "celtic",
+        "instruments": [
+          "tin_whistle",
+          "harp",
+          "bodhran"
+        ],
+        "mood": "雨夜、温暖、怀旧",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "emotion_arc": "happy_to_soft"
+      },
+      "ok": true,
+      "elapsed": 3.84,
+      "project_id": "20261221-130543-659464",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 9
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "雨夜·锡笛",
+      "bpm": 96,
+      "meter": "6/8",
+      "key": "D major",
+      "key_display": "D 大调",
+      "mode": "major",
+      "tonic": "D",
+      "emotion_arc": {
+        "id": "happy_to_soft",
+        "name": "欢快→温柔收尾"
+      },
+      "duration_seconds": 33.75,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        4,
+        4,
+        2,
+        4,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.46,
+        "A": 0.72,
+        "A2": 0.8,
+        "B": 0.9,
+        "A3": 0.88,
+        "outro": 0.32
+      },
+      "tracks": [
+        {
+          "id": "lead_tin_whistle",
+          "role": "lead",
+          "notes": 80
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 92
+        },
+        {
+          "id": "rhythm_bodhran",
+          "role": "rhythm",
+          "notes": 73
+        }
+      ],
+      "instruments": [
+        "锡笛",
+        "竖琴",
+        "宝思兰鼓"
+      ],
+      "file_count": 11,
+      "validation_clean": true
+    },
+    {
+      "label": "celtic arc=intense_to_calm",
+      "params": {
+        "style_id": "celtic",
+        "instruments": [
+          "tin_whistle",
+          "harp",
+          "bodhran"
+        ],
+        "mood": "雨夜、温暖、怀旧",
+        "duration_seconds": 30,
+        "complexity": "standard",
+        "emotion_arc": "intense_to_calm"
+      },
+      "ok": true,
+      "elapsed": 3.84,
+      "project_id": "20261221-130547-e588d8",
+      "validations": [
+        {
+          "ok": false,
+          "attempt": 1,
+          "issues": 9
+        },
+        {
+          "ok": true,
+          "attempt": 2,
+          "issues": 0
+        }
+      ],
+      "warnings": [],
+      "error": null,
+      "title": "雨夜·锡笛",
+      "bpm": 96,
+      "meter": "6/8",
+      "key": "D major",
+      "key_display": "D 大调",
+      "mode": "major",
+      "tonic": "D",
+      "emotion_arc": {
+        "id": "intense_to_calm",
+        "name": "热烈→平静"
+      },
+      "duration_seconds": 33.75,
+      "target_duration": 30,
+      "form_bars": [
+        2,
+        4,
+        4,
+        2,
+        4,
+        2
+      ],
+      "form_energy": {
+        "intro": 0.46,
+        "A": 0.74,
+        "A2": 0.81,
+        "B": 0.91,
+        "A3": 0.85,
+        "outro": 0.3
+      },
+      "tracks": [
+        {
+          "id": "lead_tin_whistle",
+          "role": "lead",
+          "notes": 80
+        },
+        {
+          "id": "harmony_harp",
+          "role": "harmony",
+          "notes": 92
+        },
+        {
+          "id": "rhythm_bodhran",
+          "role": "rhythm",
+          "notes": 73
+        }
+      ],
+      "instruments": [
+        "锡笛",
+        "竖琴",
+        "宝思兰鼓"
+      ],
+      "file_count": 11,
+      "validation_clean": true
+    }
+  ],
+  "studio": {
+    "project_id": "20261221-130531-4fbe8e",
+    "studio_status": 200,
+    "stems_count": 3,
+    "stems": [
+      {
+        "track_id": "lead_tin_whistle",
+        "status": 200,
+        "bytes": 5953544,
+        "wav": {
+          "ok": true,
+          "channels": 2,
+          "rate": 44100,
+          "bits": 16,
+          "seconds": 33.75,
+          "peak": 0.725,
+          "rms": 0.114
+        }
+      },
+      {
+        "track_id": "harmony_harp",
+        "status": 200,
+        "bytes": 5953544,
+        "wav": {
+          "ok": true,
+          "channels": 2,
+          "rate": 44100,
+          "bits": 16,
+          "seconds": 33.75,
+          "peak": 0.435,
+          "rms": 0.089
+        }
+      },
+      {
+        "track_id": "rhythm_bodhran",
+        "status": 200,
+        "bytes": 5953544,
+        "wav": {
+          "ok": true,
+          "channels": 2,
+          "rate": 44100,
+          "bits": 16,
+          "seconds": 33.75,
+          "peak": 0.565,
+          "rms": 0.063
+        }
+      }
+    ],
+    "master_url": "/files/20261221-130531-4fbe8e/preview.wav?v=2026-12-21T13%3A05%3A35%2B08%3A00",
+    "validation": {
+      "passed": true,
+      "errors": 0,
+      "warnings": 0,
+      "issues": []
+    },
+    "notes_save": {
+      "status": 200,
+      "ok": true,
+      "before_notes": 80,
+      "after_notes": 81,
+      "added": {
+        "start": 0.0,
+        "dur": 0.5,
+        "pitch": 74,
+        "vel": 90
+      },
+      "revision_count": 1,
+      "validation": {
+        "passed": true,
+        "errors": 0,
+        "warnings": 0,
+        "issues": []
+      },
+      "project_updated_at": "2026-12-21T13:05:53+08:00"
+    }
+  },
+  "variants": {
+    "project_id": "20261221-130314-229bbf",
+    "status": 200,
+    "versions": [
+      {
+        "id": "full",
+        "name": "完整版",
+        "description": "原始完整编曲：全部乐器与段落",
+        "available": true,
+        "url": "/files/20261221-130314-229bbf/preview.wav?v=2026-12-21T13%3A03%3A20%2B08%3A00",
+        "duration_seconds": 37.895,
+        "midi_files": [
+          {
+            "path": "tracks/01_lead_voice.mid",
+            "url": "/files/20261221-130314-229bbf/tracks/01_lead_voice.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "tracks/02_harmony_piano.mid",
+            "url": "/files/20261221-130314-229bbf/tracks/02_harmony_piano.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "tracks/03_harmony_strings.mid",
+            "url": "/files/20261221-130314-229bbf/tracks/03_harmony_strings.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "tracks/04_bass_bass.mid",
+            "url": "/files/20261221-130314-229bbf/tracks/04_bass_bass.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "tracks/05_rhythm_drum_kit.mid",
+            "url": "/files/20261221-130314-229bbf/tracks/05_rhythm_drum_kit.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          }
+        ],
+        "_check": {
+          "status": 200,
+          "bytes": 6684676,
+          "wav": {
+            "ok": true,
+            "channels": 2,
+            "rate": 44100,
+            "bits": 16,
+            "seconds": 37.89,
+            "peak": 0.9,
+            "rms": 0.114
+          }
+        }
+      },
+      {
+        "id": "simple",
+        "name": "精简版",
+        "description": "配器更清爽、层次更简洁的版本（同曲风/乐器/速度/调式，simple 编配）",
+        "available": true,
+        "url": "/files/20261221-130314-229bbf/variants/simple/preview.wav?v=2026-12-21T13%3A03%3A20%2B08%3A00",
+        "duration_seconds": 37.895,
+        "midi_files": [
+          {
+            "path": "variants/simple/tracks/01_lead_voice.mid",
+            "url": "/files/20261221-130314-229bbf/variants/simple/tracks/01_lead_voice.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "variants/simple/tracks/02_harmony_piano.mid",
+            "url": "/files/20261221-130314-229bbf/variants/simple/tracks/02_harmony_piano.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "variants/simple/tracks/03_harmony_strings.mid",
+            "url": "/files/20261221-130314-229bbf/variants/simple/tracks/03_harmony_strings.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "variants/simple/tracks/04_bass_bass.mid",
+            "url": "/files/20261221-130314-229bbf/variants/simple/tracks/04_bass_bass.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "variants/simple/tracks/05_rhythm_drum_kit.mid",
+            "url": "/files/20261221-130314-229bbf/variants/simple/tracks/05_rhythm_drum_kit.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          }
+        ],
+        "_check": {
+          "status": 200,
+          "bytes": 6684676,
+          "wav": {
+            "ok": true,
+            "channels": 2,
+            "rate": 44100,
+            "bits": 16,
+            "seconds": 37.89,
+            "peak": 0.9,
+            "rms": 0.116
+          }
+        }
+      },
+      {
+        "id": "accompaniment",
+        "name": "纯伴奏",
+        "description": "去掉主旋律轨，只保留和声、低音与节奏，适合自己来演奏或演唱",
+        "available": true,
+        "url": "/files/20261221-130314-229bbf/variants/accompaniment/preview.wav?v=2026-12-21T13%3A03%3A20%2B08%3A00",
+        "duration_seconds": 37.895,
+        "midi_files": [
+          {
+            "path": "variants/accompaniment/tracks/01_harmony_piano.mid",
+            "url": "/files/20261221-130314-229bbf/variants/accompaniment/tracks/01_harmony_piano.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "variants/accompaniment/tracks/02_harmony_strings.mid",
+            "url": "/files/20261221-130314-229bbf/variants/accompaniment/tracks/02_harmony_strings.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "variants/accompaniment/tracks/03_bass_bass.mid",
+            "url": "/files/20261221-130314-229bbf/variants/accompaniment/tracks/03_bass_bass.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "variants/accompaniment/tracks/04_rhythm_drum_kit.mid",
+            "url": "/files/20261221-130314-229bbf/variants/accompaniment/tracks/04_rhythm_drum_kit.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          }
+        ],
+        "_check": {
+          "status": 200,
+          "bytes": 6684676,
+          "wav": {
+            "ok": true,
+            "channels": 2,
+            "rate": 44100,
+            "bits": 16,
+            "seconds": 37.89,
+            "peak": 0.9,
+            "rms": 0.117
+          }
+        }
+      },
+      {
+        "id": "no_drums",
+        "name": "无鼓版",
+        "description": "去掉鼓与打击乐轨，适合加自己的节奏或安静聆听",
+        "available": true,
+        "url": "/files/20261221-130314-229bbf/variants/no_drums/preview.wav?v=2026-12-21T13%3A03%3A20%2B08%3A00",
+        "duration_seconds": 37.895,
+        "midi_files": [
+          {
+            "path": "variants/no_drums/tracks/01_lead_voice.mid",
+            "url": "/files/20261221-130314-229bbf/variants/no_drums/tracks/01_lead_voice.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "variants/no_drums/tracks/02_harmony_piano.mid",
+            "url": "/files/20261221-130314-229bbf/variants/no_drums/tracks/02_harmony_piano.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "variants/no_drums/tracks/03_harmony_strings.mid",
+            "url": "/files/20261221-130314-229bbf/variants/no_drums/tracks/03_harmony_strings.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          },
+          {
+            "path": "variants/no_drums/tracks/04_bass_bass.mid",
+            "url": "/files/20261221-130314-229bbf/variants/no_drums/tracks/04_bass_bass.mid?v=2026-12-21T13%3A03%3A20%2B08%3A00"
+          }
+        ],
+        "_check": {
+          "status": 200,
+          "bytes": 6684676,
+          "wav": {
+            "ok": true,
+            "channels": 2,
+            "rate": 44100,
+            "bits": 16,
+            "seconds": 37.89,
+            "peak": 0.9,
+            "rms": 0.119
+          }
+        }
+      },
+      {
+        "id": "climax",
+        "name": "高潮切片",
+        "description": "B 段到 A″ 段的高能片段（0.15s 淡入 / 0.4s 淡出），适合做预告或短视频配乐",
+        "available": true,
+        "url": "/files/20261221-130314-229bbf/variants/climax/preview.wav?v=2026-12-21T13%3A03%3A20%2B08%3A00",
+        "duration_seconds": 12.632,
+        "midi_files": [],
+        "_check": {
+          "status": 200,
+          "bytes": 2228256,
+          "wav": {
+            "ok": true,
+            "channels": 2,
+            "rate": 44100,
+            "bits": 16,
+            "seconds": 12.63,
+            "peak": 0.9,
+            "rms": 0.141
+          }
+        }
+      }
+    ],
+    "get_status": 200,
+    "cached_count": 5
+  },
+  "arc_energy": {
+    "rise": {
+      "intro": 0.36,
+      "A": 0.62,
+      "A2": 0.73,
+      "B": 0.9,
+      "A3": 0.99,
+      "outro": 0.34
+    },
+    "calm_to_burst": {
+      "intro": 0.32,
+      "A": 0.56,
+      "A2": 0.68,
+      "B": 0.92,
+      "A3": 1.0,
+      "outro": 0.3
+    },
+    "sad_to_relief": {
+      "intro": 0.38,
+      "A": 0.6,
+      "A2": 0.67,
+      "B": 0.89,
+      "A3": 1.0,
+      "outro": 0.34
+    },
+    "happy_to_soft": {
+      "intro": 0.46,
+      "A": 0.72,
+      "A2": 0.8,
+      "B": 0.9,
+      "A3": 0.88,
+      "outro": 0.32
+    },
+    "intense_to_calm": {
+      "intro": 0.46,
+      "A": 0.74,
+      "A2": 0.81,
+      "B": 0.91,
+      "A3": 0.85,
+      "outro": 0.3
+    }
+  },
+  "summary": {
+    "new_substyles_ok": "16/16",
+    "modes_ok": "8/8",
+    "meters_ok": "3/3",
+    "arcs_ok": "5/5",
+    "variants": [
+      [
+        "full",
+        true
+      ],
+      [
+        "simple",
+        true
+      ],
+      [
+        "accompaniment",
+        true
+      ],
+      [
+        "no_drums",
+        true
+      ],
+      [
+        "climax",
+        true
+      ]
+    ],
+    "notes_save_ok": true,
+    "styles_count": 24
+  }
+}

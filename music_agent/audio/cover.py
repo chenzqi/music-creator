@@ -12,6 +12,7 @@ generate_cover(project, out_dir) -> "cover.png"
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import math
 from pathlib import Path
@@ -19,14 +20,14 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from .state import update_state
+from .state import update_state, write_bytes_atomic, write_text_atomic
 
 OUT_SIZE = 1024
 _SS = 2
 S = OUT_SIZE * _SS  # 2048 内部画布
 PI2 = 2.0 * math.pi
 
-COVER_VERSION = 4
+COVER_VERSION = 5
 
 # ---------------------------------------------------------------------------
 # 字体
@@ -203,16 +204,57 @@ _STYLE_PALETTES = {
 }
 
 
-def _style_id(project: dict) -> str:
+_COVER_THEMES = ("celtic", "medieval", "baroque", "egyptian", "opera", "rock", "pop", "fusion")
+
+# v1.2 的 24 个风格 id → 封面主题（与 CONTRACT_V1_2 §2.1 表一致）。
+# 当 project.style 还没带 cover_theme / family（旧引擎或旧项目）时按 id 兜底，保证 24 风格封面正确。
+_STYLE_THEME_BY_ID = {
+    "pop": "pop", "pop_ballad": "pop", "pop_healing": "pop", "pop_retro": "pop",
+    "lofi": "pop", "rnb": "pop", "healing_piano": "baroque",
+    "synthwave": "fusion", "ambient_electronic": "fusion", "fusion": "fusion",
+    "guofeng": "fusion", "ink_ambient": "fusion", "newfolk": "fusion",
+    "celtic": "celtic", "japanese": "celtic",
+    "egyptian": "egyptian", "arabic": "egyptian",
+    "rock": "rock", "britpop": "rock", "postrock": "rock",
+    "opera": "opera", "epic": "opera",
+    "medieval": "medieval", "baroque": "baroque",
+}
+
+
+def _theme_id(project: dict) -> str:
+    """封面主题解析（v1.2）：style.cover_theme → style.id → family → 24 风格 id 兜底 → "pop"。
+
+    旧 8 风格项目没有 cover_theme 时用 style.id，行为与 v1 完全一致；
+    24 风格的子风格通过 cover_theme 复用 8 个主题构图（配色/标题来自 project）。
+    """
+    project = project if isinstance(project, dict) else {}
     style = project.get("style") if isinstance(project.get("style"), dict) else {}
-    sid = str(style.get("id") or project.get("style_id") or "").strip().lower()
-    return sid if sid in _STYLE_PALETTES else "default"
+    candidates = (
+        style.get("cover_theme"),
+        style.get("id"),
+        project.get("style_id"),
+        style.get("family"),
+    )
+    for raw in candidates:
+        sid = str(raw or "").strip().lower()
+        if sid in _COVER_THEMES:
+            return sid
+    for raw in (style.get("id"), project.get("style_id"), style.get("family"), style.get("cover_theme")):
+        sid = str(raw or "").strip().lower()
+        if sid in _STYLE_THEME_BY_ID:
+            return _STYLE_THEME_BY_ID[sid]
+    return "pop"
+
+
+def _style_id(project: dict) -> str:
+    """兼容旧内部调用：v1.2 起返回封面主题 id（cover_theme 优先）。"""
+    return _theme_id(project)
 
 
 def _palette(project: dict) -> list:
     cover = project.get("cover") if isinstance(project.get("cover"), dict) else {}
     style = project.get("style") if isinstance(project.get("style"), dict) else {}
-    default = _STYLE_PALETTES.get(_style_id(project), _STYLE_PALETTES["default"])
+    default = _STYLE_PALETTES.get(_theme_id(project), _STYLE_PALETTES["pop"])
     raw = cover.get("palette") or style.get("palette") or default
     out = []
     if isinstance(raw, (list, tuple)):
@@ -1388,7 +1430,8 @@ def cover_fingerprint(project: dict) -> str:
         "v": COVER_VERSION,
         "title": project.get("title"),
         "title_options": project.get("title_options"),
-        "style": [style.get("id"), style.get("name"), style.get("name_en")],
+        "style": [style.get("id"), style.get("name"), style.get("name_en"), style.get("cover_theme"),
+                  style.get("family"), style.get("category")],
         "palette": cover.get("palette") or style.get("palette"),
         "scene": cover.get("scene"),
         "prompt": cover.get("prompt"),
@@ -1414,7 +1457,7 @@ def generate_cover(project: dict, out_dir) -> str:
     project = project if isinstance(project, dict) else {}
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
-    sid = _style_id(project)
+    sid = _theme_id(project)
     pal = _palette(project)
     seed = project.get("seed")
     try:
@@ -1446,8 +1489,10 @@ def generate_cover(project: dict, out_dir) -> str:
     vig = 1.0 - 0.10 * (yy[:, None] ** 2 + yy[None, :] ** 2) * 0.5
     arr = np.clip(arr + grain, 0.0, 1.0) * vig[:, :, None]
     final = Image.fromarray((np.clip(arr, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8), mode="RGB")
-    final.save(out_path / "cover.png", format="PNG", compress_level=5)
-    (out_path / "cover_prompt.txt").write_text(_prompt_text(project, pal), encoding="utf-8")
+    buf = io.BytesIO()
+    final.save(buf, format="PNG", compress_level=5)
+    write_bytes_atomic(out_path / "cover.png", buf.getvalue())
+    write_text_atomic(out_path / "cover_prompt.txt", _prompt_text(project, pal))
     update_state(out_path, cover=cover_fingerprint(project))
     return "cover.png"
 

@@ -1,4 +1,4 @@
-"""数据与知识层测试：8 个曲风卡、25 件乐器、音乐小课堂、knowledge 接口。
+"""数据与知识层测试：24 个曲风卡（8 大类）、25 件乐器、音乐小课堂、v1.2 选项、knowledge 接口。
 
 运行：在 D:\\dsh\\music-agent 下执行
     $PY -m unittest discover -s tests -v
@@ -14,18 +14,25 @@ if str(ROOT) not in sys.path:
 
 from music_agent import knowledge
 from music_agent.knowledge import (
+    CATEGORY_ORDER,
     STYLE_ORDER,
     clear_cache,
+    get_emotion_arc_options,
     get_instrument,
     get_instruments,
+    get_key_options,
     get_lexicon,
+    get_mode_options,
+    get_options,
     get_style,
+    get_style_categories,
     get_styles,
 )
 from music_agent.music import engine
 from music_agent.music.theory import (
     chord_pcs,
     is_diatonic_chord,
+    key_display_cn,
     meter_beats_per_bar,
     parse_chord,
     parse_key,
@@ -33,22 +40,67 @@ from music_agent.music.theory import (
     scale_pcs,
 )
 
+#: v1.2 的 24 个风格：id → 名称/英文名/默认拍号/调性/BPM/类别/谱系/封面主题
 EXPECTED_STYLES = {
-    "celtic": {"name": "凯尔特民谣", "name_en": "Celtic Folk", "meter": "6/8", "key": "D major", "bpm": 96},
-    "medieval": {"name": "中世纪", "name_en": "Medieval", "meter": "6/8", "key": "E minor", "bpm": 104},
-    "baroque": {"name": "巴洛克", "name_en": "Baroque", "meter": "4/4", "key": "C major", "bpm": 100},
-    "egyptian": {"name": "古埃及风格", "name_en": "Ancient Egyptian", "meter": "4/4", "key": "A minor", "bpm": 84},
-    "opera": {"name": "歌剧", "name_en": "Opera", "meter": "4/4", "key": "G major", "bpm": 72},
-    "rock": {"name": "摇滚", "name_en": "Rock", "meter": "4/4", "key": "E minor", "bpm": 132},
-    "pop": {"name": "流行", "name_en": "Pop", "meter": "4/4", "key": "A major", "bpm": 112},
-    "fusion": {"name": "现代融合", "name_en": "Modern Fusion", "meter": "4/4", "key": "B minor", "bpm": 102},
+    # 流行
+    "pop": {"name": "流行", "name_en": "Pop", "meter": "4/4", "key": "A major", "bpm": 112, "category": "流行", "family": "pop", "cover_theme": "pop"},
+    "pop_ballad": {"name": "抒情流行", "name_en": "Pop Ballad", "meter": "4/4", "key": "C major", "bpm": 72, "category": "流行", "family": "pop", "cover_theme": "pop"},
+    "pop_healing": {"name": "治愈流行", "name_en": "Healing Pop", "meter": "4/4", "key": "G major", "bpm": 96, "category": "流行", "family": "pop", "cover_theme": "pop"},
+    "pop_retro": {"name": "复古流行", "name_en": "Retro Pop", "meter": "4/4", "key": "D major", "bpm": 112, "category": "流行", "family": "pop", "cover_theme": "pop"},
+    # 电子
+    "lofi": {"name": "Lofi 低保真", "name_en": "Lofi", "meter": "4/4", "key": "D dorian", "bpm": 82, "category": "电子", "family": "pop", "cover_theme": "pop"},
+    "synthwave": {"name": "Synthwave 合成器浪潮", "name_en": "Synthwave", "meter": "4/4", "key": "A minor", "bpm": 100, "category": "电子", "family": "fusion", "cover_theme": "fusion"},
+    "ambient_electronic": {"name": "氛围电子", "name_en": "Ambient Electronic", "meter": "4/4", "key": "C lydian", "bpm": 70, "category": "电子", "family": "fusion", "cover_theme": "fusion"},
+    # 国风与融合
+    "fusion": {"name": "现代融合", "name_en": "Modern Fusion", "meter": "4/4", "key": "B minor", "bpm": 102, "category": "国风与融合", "family": "fusion", "cover_theme": "fusion"},
+    "guofeng": {"name": "古风", "name_en": "Guofeng", "meter": "4/4", "key": "D major", "bpm": 88, "category": "国风与融合", "family": "fusion", "cover_theme": "fusion"},
+    "ink_ambient": {"name": "水墨空灵", "name_en": "Ink Ambient", "meter": "4/4", "key": "E minor", "bpm": 68, "category": "国风与融合", "family": "fusion", "cover_theme": "fusion"},
+    "newfolk": {"name": "新民乐", "name_en": "New Folk", "meter": "4/4", "key": "D major", "bpm": 108, "category": "国风与融合", "family": "fusion", "cover_theme": "fusion"},
+    # 世界民族
+    "celtic": {"name": "凯尔特民谣", "name_en": "Celtic Folk", "meter": "6/8", "key": "D major", "bpm": 96, "category": "世界民族", "family": "celtic", "cover_theme": "celtic"},
+    "egyptian": {"name": "古埃及风格", "name_en": "Ancient Egyptian", "meter": "4/4", "key": "A minor", "bpm": 84, "category": "世界民族", "family": "egyptian", "cover_theme": "egyptian"},
+    "japanese": {"name": "和风", "name_en": "Japanese Style", "meter": "4/4", "key": "A minor", "bpm": 84, "category": "世界民族", "family": "medieval", "cover_theme": "celtic"},
+    "arabic": {"name": "阿拉伯/中东", "name_en": "Arabic / Middle Eastern", "meter": "4/4", "key": "D phrygian_dominant", "bpm": 88, "category": "世界民族", "family": "egyptian", "cover_theme": "egyptian"},
+    # 摇滚与独立
+    "rock": {"name": "摇滚", "name_en": "Rock", "meter": "4/4", "key": "E minor", "bpm": 132, "category": "摇滚与独立", "family": "rock", "cover_theme": "rock"},
+    "britpop": {"name": "英伦摇滚", "name_en": "Britpop", "meter": "4/4", "key": "G major", "bpm": 120, "category": "摇滚与独立", "family": "rock", "cover_theme": "rock"},
+    "postrock": {"name": "后摇", "name_en": "Post-Rock", "meter": "4/4", "key": "A minor", "bpm": 112, "category": "摇滚与独立", "family": "rock", "cover_theme": "rock"},
+    # 嘻哈/R&B
+    "rnb": {"name": "舒缓 R&B", "name_en": "Smooth R&B", "meter": "4/4", "key": "A minor", "bpm": 80, "category": "嘻哈/R&B", "family": "pop", "cover_theme": "pop"},
+    # 纯音乐与氛围
+    "healing_piano": {"name": "治愈钢琴", "name_en": "Healing Piano", "meter": "4/4", "key": "C major", "bpm": 72, "category": "纯音乐与氛围", "family": "pop", "cover_theme": "baroque"},
+    "epic": {"name": "史诗管弦", "name_en": "Epic Orchestral", "meter": "4/4", "key": "D minor", "bpm": 92, "category": "纯音乐与氛围", "family": "opera", "cover_theme": "opera"},
+    # 古典与戏剧
+    "medieval": {"name": "中世纪", "name_en": "Medieval", "meter": "6/8", "key": "E minor", "bpm": 104, "category": "古典与戏剧", "family": "medieval", "cover_theme": "medieval"},
+    "baroque": {"name": "巴洛克", "name_en": "Baroque", "meter": "4/4", "key": "C major", "bpm": 100, "category": "古典与戏剧", "family": "baroque", "cover_theme": "baroque"},
+    "opera": {"name": "歌剧", "name_en": "Opera", "meter": "4/4", "key": "G major", "bpm": 72, "category": "古典与戏剧", "family": "opera", "cover_theme": "opera"},
+}
+
+#: 旧 8 风格（v1.0 交付）的默认参数：v1.2 要求保持（仅新增 category/family/cover_theme；baroque 可加 3/4 拍）
+OLD_EIGHT = {
+    "pop": {"key": "A major", "bpm": 112, "defaults": ["voice", "piano", "bass", "drum_kit"],
+            "A": ["A", "E", "F#m", "D"], "B": ["F#m", "D", "A", "E"]},
+    "fusion": {"key": "B minor", "bpm": 102, "defaults": ["dizi", "synth_pad", "bass", "drum_kit"],
+               "A": ["Bm", "G", "D", "A"], "B": ["Em", "F#m", "G", "A"]},
+    "celtic": {"key": "D major", "bpm": 96, "defaults": ["tin_whistle", "harp", "bodhran"],
+               "A": ["D", "G", "D", "A"], "B": ["Bm", "G", "D", "A"]},
+    "egyptian": {"key": "A minor", "bpm": 84, "defaults": ["ney", "lyre", "frame_drum"],
+                 "A": ["Am", "G", "Am", "Dm"], "B": ["C", "G", "Dm", "Am"]},
+    "rock": {"key": "E minor", "bpm": 132, "defaults": ["electric_guitar", "bass", "drum_kit"],
+             "A": ["Em", "C", "G", "D"], "B": ["C", "G", "D", "Em"]},
+    "medieval": {"key": "E minor", "bpm": 104, "defaults": ["recorder", "harp", "frame_drum"],
+                 "A": ["Em", "D", "Em", "C"], "B": ["G", "D", "Em", "C"]},
+    "baroque": {"key": "C major", "bpm": 100, "defaults": ["flute", "harpsichord", "cello"],
+                "A": ["C", "Am", "Dm", "G"], "B": ["F", "C", "Dm", "G"]},
+    "opera": {"key": "G major", "bpm": 72, "defaults": ["voice", "strings", "cello", "timpani"],
+              "A": ["G", "Em", "C", "D"], "B": ["C", "G", "Am", "D"]},
 }
 
 STYLE_REQUIRED_FIELDS = [
-    "id", "name", "name_en", "tagline", "icon", "palette", "cover_scene", "mood_words",
-    "description", "history", "sound", "rhythm", "instruments_guide", "focus_terms",
-    "keywords", "caveat", "sources", "bpm_range", "default_bpm", "meters", "default_meter",
-    "default_key", "default_instruments", "instruments", "music",
+    "id", "name", "name_en", "category", "family", "cover_theme", "tagline", "icon", "palette",
+    "cover_scene", "mood_words", "description", "history", "sound", "rhythm", "instruments_guide",
+    "focus_terms", "keywords", "caveat", "sources", "bpm_range", "default_bpm", "meters",
+    "default_meter", "default_key", "default_instruments", "instruments", "music",
 ]
 
 MUSIC_REQUIRED_FIELDS = [
@@ -77,11 +129,32 @@ class TestStylesData(unittest.TestCase):
         self.by_id = {s["id"]: s for s in self.styles}
         self.instruments = get_instruments()
 
-    def test_eight_styles_in_fixed_order(self):
-        self.assertEqual([s["id"] for s in self.styles], STYLE_ORDER)
-        self.assertEqual(len(self.styles), 8)
+    def test_24_styles_in_fixed_order(self):
+        expected_order = [
+            "pop", "pop_ballad", "pop_healing", "pop_retro",
+            "lofi", "synthwave", "ambient_electronic",
+            "fusion", "guofeng", "ink_ambient", "newfolk",
+            "celtic", "egyptian", "japanese", "arabic",
+            "rock", "britpop", "postrock",
+            "rnb",
+            "healing_piano", "epic",
+            "medieval", "baroque", "opera",
+        ]
+        self.assertEqual(STYLE_ORDER, expected_order)
+        self.assertEqual([s["id"] for s in self.styles], expected_order)
+        self.assertEqual(len(self.styles), 24)
         self.assertEqual(set(self.by_id), set(EXPECTED_STYLES))
-        self.assertEqual(knowledge.STYLE_ORDER, ["celtic", "medieval", "baroque", "egyptian", "opera", "rock", "pop", "fusion"])
+        self.assertEqual(knowledge.STYLE_ORDER, expected_order)
+        self.assertEqual(knowledge.CATEGORY_ORDER, ["流行", "电子", "国风与融合", "世界民族", "摇滚与独立", "嘻哈/R&B", "纯音乐与氛围", "古典与戏剧"])
+        # 8 大类各自只含自己类别的风格，且按类别顺序覆盖全部 24 个
+        cats = get_style_categories()
+        self.assertEqual([c["name"] for c in cats], knowledge.CATEGORY_ORDER)
+        self.assertEqual([len(c["style_ids"]) for c in cats], [4, 3, 4, 4, 3, 1, 2, 3])
+        all_ids = [sid for c in cats for sid in c["style_ids"]]
+        self.assertEqual(all_ids, STYLE_ORDER)
+        for cat in cats:
+            for sid in cat["style_ids"]:
+                self.assertEqual(self.by_id[sid]["category"], cat["name"])
 
     def test_required_fields_non_empty(self):
         for sid, style in self.by_id.items():
@@ -111,15 +184,62 @@ class TestStylesData(unittest.TestCase):
                 self.assertEqual(style["default_meter"], exp["meter"])
                 self.assertEqual(style["default_key"], exp["key"])
                 self.assertEqual(style["default_bpm"], exp["bpm"])
+                self.assertEqual(style["category"], exp["category"])
+                self.assertEqual(style["family"], exp["family"])
+                self.assertEqual(style["cover_theme"], exp["cover_theme"])
                 self.assertIn(style["default_meter"], style["meters"])
                 root_pc, mode, _ = parse_key(style["default_key"])
-                self.assertIn(mode, ("major", "minor"))
+                self.assertIn(mode, ("major", "minor", "dorian", "phrygian", "lydian", "mixolydian",
+                                     "locrian", "harmonic_minor", "phrygian_dominant"))
                 names = scale_notes(style["default_key"])
                 self.assertEqual(len(names), 7)
                 self.assertEqual(len(set(names)), 7)
                 self.assertEqual(names[0], style["default_key"].split()[0])
+                self.assertEqual(key_display_cn(style["default_key"]), key_display_cn(EXPECTED_STYLES[sid]["key"]))
+                self.assertRegex(key_display_cn(style["default_key"]), r"^[A-G]#? (大调|小调|多利亚调式|弗里吉亚调式|利底亚调式|混合利底亚调式|洛克里亚调式|和声小调|弗里吉亚属)$")
                 self.assertTrue(all(name[0] in "ABCDEFG" and len(name) in (1, 2)
                                     and (len(name) == 1 or name[1] == "#") for name in names))
+
+    def test_family_and_cover_theme_are_old_themes(self):
+        old_ids = {"celtic", "medieval", "baroque", "egyptian", "opera", "rock", "pop", "fusion"}
+        for sid, style in self.by_id.items():
+            with self.subTest(style=sid):
+                self.assertIn(style["family"], old_ids, f"{sid}.family 应是旧 8 家族之一")
+                self.assertIn(style["cover_theme"], old_ids, f"{sid}.cover_theme 应是现有 8 个封面主题之一")
+        self.assertEqual({s["family"] for s in self.styles}, old_ids)
+        self.assertEqual({s["cover_theme"] for s in self.styles}, old_ids)
+        for sid in old_ids:
+            self.assertEqual(self.by_id[sid]["family"], sid)
+            self.assertEqual(self.by_id[sid]["cover_theme"], sid)
+
+    def test_old_eight_defaults_unchanged(self):
+        # v1.0 的旧 8 风格：key/BPM/默认编制/和声进行保持不变（旧测试的 8 个 id 仍存在）
+        for sid, exp in OLD_EIGHT.items():
+            style = self.by_id[sid]
+            with self.subTest(style=sid):
+                self.assertEqual(style["default_key"], exp["key"], f"{sid} 默认调性不应变化")
+                self.assertEqual(style["default_bpm"], exp["bpm"], f"{sid} 默认 BPM 不应变化")
+                self.assertEqual(style["default_instruments"], exp["defaults"], f"{sid} 默认编制不应变化")
+                self.assertEqual(style["music"]["progression"]["A"], exp["A"], f"{sid} A 段进行不应变化")
+                self.assertEqual(style["music"]["progression"]["B"], exp["B"], f"{sid} B 段进行不应变化")
+        # 凯尔特默认能量曲线（v1.0 值）保持不变
+        self.assertEqual(
+            self.by_id["celtic"]["music"]["energy_curve"],
+            {"intro": 0.42, "A": 0.66, "A2": 0.74, "B": 0.86, "A3": 0.92, "outro": 0.4},
+        )
+        # 3/4 拍：合同要求 pop_ballad / healing_piano / baroque 必须支持；celtic/medieval 保持 6/8 默认
+        for sid in ("pop_ballad", "healing_piano", "baroque"):
+            with self.subTest(style=sid):
+                self.assertIn("3/4", self.by_id[sid]["meters"], f"{sid} 应支持 3/4 拍")
+                self.assertIn("4/4", self.by_id[sid]["meters"])
+        self.assertEqual(self.by_id["celtic"]["default_meter"], "6/8")
+        self.assertEqual(self.by_id["medieval"]["default_meter"], "6/8")
+        self.assertIn("4/4", self.by_id["celtic"]["meters"])
+        # 每个风格至少 3 件默认乐器（旧 8 保持原值）
+        for sid, style in self.by_id.items():
+            with self.subTest(style=sid):
+                self.assertGreaterEqual(len(style["default_instruments"]), 3)
+                self.assertGreaterEqual(len(style["instruments"]), len(style["default_instruments"]))
 
     def test_palette_hex_colors(self):
         for sid, style in self.by_id.items():
@@ -216,28 +336,44 @@ class TestStylesData(unittest.TestCase):
                 self.assertLess(curve["outro"], curve["A"])
                 self.assertEqual(max(curve, key=curve.get), "A3")
 
-    def test_eight_styles_really_differ(self):
+    def test_24_styles_really_differ(self):
         ids = STYLE_ORDER
-        self.assertEqual(len({self.by_id[s]["default_bpm"] for s in ids}), 8, "8 个风格 BPM 应各不相同")
-        self.assertEqual(len({tuple(self.by_id[s]["music"]["progression"]["A"]) for s in ids}), 8,
-                         "8 个风格 A 段和声进行应各不相同")
-        self.assertEqual(len({tuple(self.by_id[s]["music"]["progression"]["B"]) for s in ids}), 8)
-        self.assertEqual(len({self.by_id[s]["music"]["accompaniment"] for s in ids}), 8,
-                         "8 个风格伴奏织体应各不相同")
-        self.assertEqual(len({self.by_id[s]["music"]["lead_style"] for s in ids}), 8,
-                         "8 个风格主旋律写法应各不相同")
-        self.assertEqual(len({self.by_id[s]["music"]["percussion_pattern"] for s in ids}), 8,
-                         "8 个风格节奏型应各不相同")
-        self.assertEqual(len({tuple(self.by_id[s]["music"]["motif_rhythm"]) for s in ids}), 8,
-                         "8 个风格动机节奏应各不相同")
-        self.assertEqual(len({tuple(self.by_id[s]["music"]["b_rhythm"]) for s in ids}), 8)
-        self.assertEqual(len({tuple(sorted(self.by_id[s]["music"]["energy_curve"].items())) for s in ids}), 8,
-                         "8 个风格能量曲线应各不相同")
-        self.assertEqual(len({self.by_id[s]["default_key"] for s in ids}), 7,
-                         "调性应有区分（至少 7 种不同调，其中两个风格可共享小调但其余参数不同）")
-        self.assertEqual(len({tuple(tuple(x) for x in self.by_id[s]["music"]["chord_hits"]) for s in ids}) >= 7, True)
-        self.assertEqual(len({self.by_id[s]["music"]["arrangement"]["lead_intro"] for s in ids}), 2,
-                         "前奏是否由主旋律开场也应有区别")
+        # 旧 8 风格在 v1.0 已有的"两两不同"性质保持：
+        old8 = list(OLD_EIGHT)
+        self.assertEqual(len({self.by_id[s]["default_bpm"] for s in old8}), 8, "旧 8 风格 BPM 应各不相同")
+        self.assertEqual(len({tuple(self.by_id[s]["music"]["progression"]["A"]) for s in old8}), 8,
+                         "旧 8 风格 A 段和声进行应各不相同")
+        self.assertEqual(len({tuple(self.by_id[s]["music"]["progression"]["B"]) for s in old8}), 8)
+        self.assertEqual(len({self.by_id[s]["music"]["accompaniment"] for s in old8}), 8,
+                         "旧 8 风格伴奏织体应各不相同")
+        self.assertEqual(len({self.by_id[s]["music"]["lead_style"] for s in old8}), 8,
+                         "旧 8 风格主旋律写法应各不相同")
+        self.assertEqual(len({self.by_id[s]["music"]["energy_curve"] and tuple(sorted(self.by_id[s]["music"]["energy_curve"].items())) for s in old8}), 8)
+        # 24 个风格整体：有足够多样的调性/调式/和声/节奏/织体，不能只是换音色
+        self.assertGreaterEqual(len({self.by_id[s]["default_key"] for s in ids}), 11, "24 个风格应覆盖足够多的调性/调式")
+        modes = {parse_key(self.by_id[s]["default_key"])[1] for s in ids}
+        self.assertTrue({"major", "minor", "dorian", "lydian", "phrygian_dominant"} <= modes,
+                        f"新风格应带出非大小调的调式色彩：{modes}")
+        self.assertGreaterEqual(len({tuple(self.by_id[s]["music"]["progression"]["A"]) for s in ids}), 20,
+                                "24 个风格 A 段和声进行应有足够区分度")
+        self.assertGreaterEqual(len({tuple(self.by_id[s]["music"]["progression"]["B"]) for s in ids}), 20)
+        self.assertGreaterEqual(len({self.by_id[s]["default_bpm"] for s in ids}), 10, "24 个风格应有足够多的速度层次")
+        self.assertGreaterEqual(len({self.by_id[s]["music"]["lead_style"] for s in ids}), 8)
+        self.assertGreaterEqual(len({self.by_id[s]["music"]["accompaniment"] for s in ids}), 6)
+        self.assertGreaterEqual(len({self.by_id[s]["music"]["percussion_pattern"] for s in ids}), 8)
+        self.assertGreaterEqual(len({tuple(tuple(x) for x in self.by_id[s]["music"]["chord_hits"]) for s in ids}), 10)
+        self.assertEqual({self.by_id[s]["music"]["arrangement"]["lead_intro"] for s in ids}, {True, False},
+                         "前奏是否由主旋律开场仍应有区别")
+        # 8 类分布：每类至少 1 个，流行/国风/世界/摇滚 4 个左右
+        counts = {c["name"]: len(c["style_ids"]) for c in get_style_categories()}
+        self.assertEqual(counts["流行"], 4)
+        self.assertEqual(counts["电子"], 3)
+        self.assertEqual(counts["国风与融合"], 4)
+        self.assertEqual(counts["世界民族"], 4)
+        self.assertEqual(counts["摇滚与独立"], 3)
+        self.assertEqual(counts["纯音乐与氛围"], 2)
+        self.assertEqual(counts["古典与戏剧"], 3)
+        self.assertTrue(all(n >= 1 for n in counts.values()))
 
     def test_knowledge_quality_and_caveats(self):
         celtic = self.by_id["celtic"]
@@ -253,11 +389,32 @@ class TestStylesData(unittest.TestCase):
         # 每个风格都应该有 caveat/来源（不能留空）
         for sid, style in self.by_id.items():
             self.assertTrue(style["caveat"].strip(), f"{sid} 缺少 caveat")
+        # 新风格的文化/语境 caveat（合同要求：和风/阿拉伯等不能把未实现的调式说成已精确复原）
+        japanese = self.by_id["japanese"]["caveat"]
+        self.assertIn("都节", japanese)
+        self.assertTrue(any(w in japanese for w in ("不等同", "并非", "不是")), "和风 caveat 应说明不等同于日本传统调式")
+        arabic = self.by_id["arabic"]["caveat"]
+        self.assertIn("木卡姆", arabic)
+        self.assertTrue(any(w in arabic for w in ("十二平均律", "复原", "概括")))
+        lofi = self.by_id["lofi"]["caveat"]
+        self.assertTrue(any(w in lofi for w in ("标签", "美学", "再创作")))
+        synthwave = self.by_id["synthwave"]["caveat"]
+        self.assertTrue(any(w in synthwave for w in ("回望", "再创作", "并非")))
+        guofeng = self.by_id["guofeng"]["caveat"]
+        self.assertTrue(any(w in guofeng for w in ("当代", "复原", "不等同", "不是")))
+        epic = self.by_id["epic"]["caveat"]
+        self.assertTrue(any(w in epic for w in ("影视", "配乐", "当代", "不是")))
+        # 新风格必须说明自己"不是古代复原/不是严格乐种"或当代语境；每张卡都应有 caveat 与来源
+        for sid in ("pop_ballad", "pop_healing", "pop_retro", "ambient_electronic", "ink_ambient", "newfolk",
+                    "britpop", "postrock", "rnb", "healing_piano"):
+            with self.subTest(style=sid):
+                self.assertGreaterEqual(len(self.by_id[sid]["caveat"]), 30)
         # 知识卡要能单独支撑「介绍音乐类型与元素」
         for sid, style in self.by_id.items():
             for field in ("description", "history", "sound", "rhythm", "instruments_guide"):
                 self.assertGreaterEqual(len(style[field]), 25, f"{sid}.{field} 太短")
             self.assertTrue(any(term in style["rhythm"] for term in ("拍", "节奏", "律动", "鼓")))
+            self.assertTrue(any(term in style["instruments_guide"] for term in ("旋律", "主奏", "主旋律")))
             self.assertTrue(any(term in style["instruments_guide"] for term in ("旋律", "主奏", "主旋律")))
 
 
@@ -354,16 +511,35 @@ class TestInstrumentsData(unittest.TestCase):
         self.assertTrue(30 <= inst["erhu"]["range"][0] <= 70)
 
     def test_default_combos_are_playable(self):
+        ALL = {"lead", "harmony", "bass", "rhythm"}
+        LHR = {"lead", "harmony", "rhythm"}
         combos = {
-            "celtic": (["tin_whistle", "harp", "bodhran"], {"lead", "harmony", "rhythm"}),
-            "medieval": (["recorder", "harp", "frame_drum"], {"lead", "harmony", "rhythm"}),
+            "pop": (["voice", "piano", "bass", "drum_kit"], ALL),
+            "pop_ballad": (["voice", "piano", "strings", "bass", "drum_kit"], ALL),
+            "pop_healing": (["voice", "acoustic_guitar", "piano", "bass", "drum_kit"], ALL),
+            "pop_retro": (["voice", "synth_pad", "electric_guitar", "bass", "drum_kit"], ALL),
+            "lofi": (["piano", "acoustic_guitar", "synth_pad", "bass", "drum_kit"], ALL),
+            "synthwave": (["synth_lead", "synth_pad", "electric_guitar", "bass", "drum_kit"], ALL),
+            "ambient_electronic": (["piano", "synth_pad", "synth_lead", "harp"], {"lead", "harmony"}),
+            "fusion": (["dizi", "synth_pad", "bass", "drum_kit"], ALL),
+            "guofeng": (["dizi", "guzheng", "erhu", "cello", "frame_drum"], ALL),
+            "ink_ambient": (["dizi", "guzheng", "harp", "synth_pad", "strings"], {"lead", "harmony"}),
+            "newfolk": (["dizi", "erhu", "guzheng", "bass", "drum_kit"], ALL),
+            "celtic": (["tin_whistle", "harp", "bodhran"], LHR),
+            "egyptian": (["ney", "lyre", "frame_drum"], LHR),
+            "japanese": (["flute", "guzheng", "harp", "frame_drum"], LHR),
+            "arabic": (["ney", "lyre", "cello", "frame_drum"], ALL),
+            "rock": (["electric_guitar", "bass", "drum_kit"], ALL),
+            "britpop": (["electric_guitar", "acoustic_guitar", "bass", "drum_kit"], ALL),
+            "postrock": (["electric_guitar", "strings", "bass", "drum_kit", "synth_pad"], ALL),
+            "rnb": (["voice", "piano", "synth_pad", "bass", "drum_kit"], ALL),
+            "healing_piano": (["piano", "strings", "cello", "harp"], {"lead", "harmony", "bass"}),
+            "epic": (["fiddle", "strings", "choir", "timpani", "harp"], LHR),
+            "medieval": (["recorder", "harp", "frame_drum"], LHR),
             "baroque": (["flute", "harpsichord", "cello"], {"lead", "harmony", "bass"}),
-            "egyptian": (["ney", "lyre", "frame_drum"], {"lead", "harmony", "rhythm"}),
-            "opera": (["voice", "strings", "cello", "timpani"], {"lead", "harmony", "bass", "rhythm"}),
-            "rock": (["electric_guitar", "bass", "drum_kit"], {"lead", "harmony", "bass", "rhythm"}),
-            "pop": (["voice", "piano", "bass", "drum_kit"], {"lead", "harmony", "bass", "rhythm"}),
-            "fusion": (["dizi", "synth_pad", "bass", "drum_kit"], {"lead", "harmony", "bass", "rhythm"}),
+            "opera": (["voice", "strings", "cello", "timpani"], ALL),
         }
+        self.assertEqual(set(combos), set(STYLE_ORDER))
         for style in get_styles():
             with self.subTest(style=style["id"]):
                 self.assertEqual(style["default_instruments"], combos[style["id"]][0])
@@ -373,6 +549,9 @@ class TestInstrumentsData(unittest.TestCase):
                 self.assertEqual(roles, combos[style["id"]][1])
                 self.assertEqual(specs[0]["role"], "lead")
                 self.assertEqual(specs[0]["instrument_id"], lead_id)
+                # 全程旋律轨不超过 9 条（channel 0–8）
+                melodic = [s for s in specs if s["kind"] != "percussion"]
+                self.assertLessEqual(len(melodic), 9, f"{style['id']} 默认编制旋律轨过多")
 
 
 class TestLexiconData(unittest.TestCase):
@@ -430,12 +609,17 @@ class TestKnowledgeAPI(unittest.TestCase):
     def test_get_styles_copy_and_order(self):
         styles = get_styles()
         self.assertEqual([s["id"] for s in styles], STYLE_ORDER)
+        self.assertEqual(styles[0]["id"], "pop")
         styles[0]["name"] = "被改坏了"
         styles[0]["music"]["progression"]["A"].append("X")
         again = get_styles()
         self.assertNotEqual(again[0]["name"], "被改坏了")
         self.assertNotIn("X", again[0]["music"]["progression"]["A"])
-        self.assertEqual(again[0]["music"]["progression"]["A"], ["D", "G", "D", "A"])
+        self.assertEqual(get_style("celtic")["music"]["progression"]["A"], ["D", "G", "D", "A"])
+        # 新风格同样受深拷贝保护
+        styles = get_styles()
+        styles[1]["name"] = "坏"
+        self.assertNotEqual(get_style("pop_ballad")["name"], "坏")
 
     def test_get_style(self):
         celtic = get_style("celtic")
@@ -475,6 +659,68 @@ class TestKnowledgeAPI(unittest.TestCase):
         clear_cache()
         after = get_styles()
         self.assertEqual([s["id"] for s in before], [s["id"] for s in after])
+
+
+class TestOptionsData(unittest.TestCase):
+    """data/options.json 与 knowledge 的选项接口（契约 V1.2 §2.2 / §2.4）。"""
+
+    def setUp(self):
+        clear_cache()
+
+    def test_options_contract(self):
+        opts = get_options()
+        self.assertEqual(set(opts), {"keys", "modes", "emotion_arcs"})
+        self.assertEqual(opts["keys"], ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"])
+        self.assertEqual(len(opts["keys"]), 12)
+        mode_ids = [m["id"] for m in opts["modes"]]
+        self.assertEqual(mode_ids, ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian",
+                                    "locrian", "harmonic_minor", "phrygian_dominant"])
+        for m in opts["modes"]:
+            self.assertEqual(set(m), {"id", "name", "name_en", "mood"})
+            for field in ("name", "name_en", "mood"):
+                self.assertTrue(isinstance(m[field], str) and m[field].strip(), f"mode {m['id']}.{field}")
+        arc_ids = [a["id"] for a in opts["emotion_arcs"]]
+        self.assertEqual(arc_ids, ["steady", "rise", "calm_to_burst", "sad_to_relief", "happy_to_soft", "intense_to_calm"])
+        for a in opts["emotion_arcs"]:
+            self.assertEqual(set(a), {"id", "name", "description"})
+            for field in ("name", "description"):
+                self.assertTrue(isinstance(a[field], str) and a[field].strip(), f"arc {a['id']}.{field}")
+        # knowledge 便捷接口与 options 一致
+        self.assertEqual(get_key_options(), opts["keys"])
+        self.assertEqual(get_mode_options(), opts["modes"])
+        self.assertEqual(get_emotion_arc_options(), opts["emotion_arcs"])
+        self.assertEqual([m["id"] for m in get_mode_options()], mode_ids)
+
+    def test_options_are_deep_copied(self):
+        opts = get_options()
+        opts["keys"].append("Z")
+        opts["modes"][0]["name"] = "坏"
+        opts["emotion_arcs"][0]["name"] = "坏"
+        self.assertNotIn("Z", get_key_options())
+        self.assertNotEqual(get_mode_options()[0]["name"], "坏")
+        self.assertNotEqual(get_emotion_arc_options()[0]["name"], "坏")
+        # get_styles 的 family/cover_theme/category 也在每张卡里
+        for style in get_styles():
+            self.assertIn("category", style)
+            self.assertIn("family", style)
+            self.assertIn("cover_theme", style)
+
+    def test_style_categories_are_copies(self):
+        cats = get_style_categories()
+        cats[0]["style_ids"].clear()
+        cats[0]["name"] = "坏"
+        again = get_style_categories()
+        self.assertEqual(again[0]["name"], "流行")
+        self.assertEqual(again[0]["style_ids"], ["pop", "pop_ballad", "pop_healing", "pop_retro"])
+
+    def test_mode_and_key_coverage_across_styles(self):
+        # 新风格把 9 调式中的 5 种带进默认设置（major/minor/dorian/lydian/phrygian_dominant）
+        modes = {parse_key(s["default_key"])[1] for s in get_styles()}
+        self.assertTrue({"major", "minor", "dorian", "lydian", "phrygian_dominant"} <= modes)
+        # 24 个风格默认调性覆盖 6 个以上主音（其余主音由用户显式指定）
+        tonics = {parse_key(s["default_key"])[2] for s in get_styles()}
+        self.assertGreaterEqual(len(tonics), 6)
+        self.assertLessEqual(len(tonics), 12)
 
 
 if __name__ == "__main__":

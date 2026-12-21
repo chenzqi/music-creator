@@ -30,13 +30,19 @@ jobs:
           pip install -r requirements.txt
 
       - name: Syntax check (Python)
-        run: python -m compileall -q music_agent app.py cli.py
+        run: python -m compileall -q music_agent app.py cli.py scripts
 
       - name: Run unit & integration tests
         run: python -m unittest discover -s tests -v
 
       - name: Check frontend JavaScript syntax
-        run: node --check web/app.js
+        run: |
+          for f in web/app.js web/notation.js web/arrange.js; do
+            node --check "$f"
+          done
+
+      - name: Notation pure-function tests (Node)
+        run: node --test tests/notation_pure.test.cjs
 
       - name: CLI smoke test
         run: |

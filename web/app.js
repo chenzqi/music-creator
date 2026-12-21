@@ -12,12 +12,13 @@
   const ASK_TIMEOUT_MS = 120000;
   const POLL_TIMEOUT_MS = 15000;
   const POLL_MAX_FAILS = 5;
-  const VIEWS = ['studio', 'styles', 'learn', 'works'];
+  const VIEWS = ['studio', 'styles', 'learn', 'works', 'arrange'];
   const VIEW_TITLES = {
     studio: '制作台',
     styles: '风格图鉴',
     learn: '音乐小课堂',
     works: '作品集',
+    arrange: '编曲台',
   };
   const ROLE_LABELS = { lead: '主奏', harmony: '和声', bass: '低音', rhythm: '节奏' };
   const ROLE_ORDER = ['lead', 'harmony', 'bass', 'rhythm'];
@@ -47,12 +48,25 @@
     set_complexity: '调整复杂度',
   };
   const DEFAULT_PALETTE = ['#1d3b2f', '#e8d8b0', '#c9823b', '#7fb3a3'];
+  /* 四个代表性灵感：覆盖世界民族 / 国风与融合 / 纯音乐与氛围 / 电子；
+     旧后端没有新子风格时用 fallbackId 回退到旧 8 风格，保证卡片始终可用。 */
   const INSPIRATIONS = [
-    { styleId: 'celtic', title: '雨夜凯尔特', mood: '雨夜、温暖、怀旧、辽阔', duration: 60, complexity: 'standard' },
-    { styleId: 'baroque', title: '巴洛克晨光', mood: '明亮、优雅、从容', duration: 60, complexity: 'standard' },
-    { styleId: 'egyptian', title: '尼罗河黄昏', mood: '神秘、辽阔、仪式感', duration: 60, complexity: 'standard' },
-    { styleId: 'rock', title: '午夜摇滚', mood: '热血、释放、不羁', duration: 60, complexity: 'standard' },
+    { styleId: 'celtic', fallbackId: 'celtic', title: '雨夜凯尔特', mood: '雨夜、温暖、怀旧、辽阔', duration: 60, complexity: 'standard' },
+    { styleId: 'guofeng', fallbackId: 'fusion', title: '霓虹古风', mood: '古意、夜色、从容', duration: 60, complexity: 'standard' },
+    { styleId: 'healing_piano', fallbackId: 'baroque', title: '雨天琴房', mood: '安静、治愈、夜晚', duration: 60, complexity: 'standard' },
+    { styleId: 'lofi', fallbackId: 'pop', title: 'Lofi 夜行', mood: '慵懒、雨夜、松弛', duration: 60, complexity: 'standard' },
   ];
+  const CATEGORY_META = {
+    '流行': { en: 'POP', color: '#bd5b35', blurb: '唱进日常的旋律、故事与心情，最容易跟着哼出来的那一类。' },
+    '电子': { en: 'ELECTRONIC', color: '#3f6b54', blurb: '合成器、采样与节拍搭出的夜晚与未来感。' },
+    '国风与融合': { en: 'CHINESE & FUSION', color: '#c99a45', blurb: '笛、筝、二胡与现代编曲相遇，古意也可以很当代。' },
+    '世界民族': { en: 'WORLD TRADITIONS', color: '#1c2b24', blurb: '从凯尔特海岸到尼罗河、从日本到中东，各地的声音与故事。' },
+    '摇滚与独立': { en: 'ROCK & INDIE', color: '#a34826', blurb: '吉他、鼓与不服输的劲儿，适合把音量开大一点。' },
+    '嘻哈/R&B': { en: 'HIP-HOP & R&B', color: '#7e957f', blurb: '松弛的律动、贴近呼吸的旋律，以及夜晚的霓虹。' },
+    '纯音乐与氛围': { en: 'INSTRUMENTAL & AMBIENT', color: '#8a6a2a', blurb: '没有人声也不孤单：钢琴、弦乐与留白。' },
+    '古典与戏剧': { en: 'CLASSICAL & DRAMA', color: '#5d3a3a', blurb: '管弦、合唱与舞台感，把一段故事讲得郑重其事。' },
+  };
+  const VERSION_NAMES = { full: '完整版', simple: '精简版', accompaniment: '纯伴奏', no_drums: '无鼓版', climax: '高潮切片' };
   const PRESETS = [
     { id: 'openai', name: 'OpenAI', base_url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
     { id: 'deepseek', name: 'DeepSeek', base_url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
@@ -86,6 +100,19 @@
     aeolian: '自然小调',
     ionian: '大调',
     locrian: '洛克里亚调式',
+    harmonic_minor: '和声小调',
+    phrygian_dominant: '弗里吉亚属',
+  };
+  const MODE_SHORT = {
+    major: '大调',
+    minor: '小调',
+    dorian: '多利亚调式',
+    phrygian: '弗里吉亚调式',
+    lydian: '利底亚调式',
+    mixolydian: '混合利底亚调式',
+    locrian: '洛克里亚调式',
+    harmonic_minor: '和声小调',
+    phrygian_dominant: '弗里吉亚属',
   };
 
   const ICON = {
@@ -109,6 +136,8 @@
     refresh: '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 6.5V3.2M16.5 6.5h-3.3M3.5 13.5v3.3M3.5 13.5h3.3"/><path d="M4.6 7.2A6.6 6.6 0 0 1 16.4 6.6M15.4 12.8A6.6 6.6 0 0 1 3.6 13.4"/></svg>',
     headphones: '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.5V10a6.5 6.5 0 0 1 13 0v2.5"/><rect x="2.4" y="11.4" width="3.8" height="6" rx="1.6"/><rect x="13.8" y="11.4" width="3.8" height="6" rx="1.6"/></svg>',
     plus: '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>',
+    arrange: '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="1.9" fill="currentColor" stroke="none"/><circle cx="13" cy="10" r="1.9" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.9" fill="currentColor" stroke="none"/></svg>',
+    layers: '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 2.8 7.4 3.7L10 10.2 2.6 6.5 10 2.8Z"/><path d="m3 10.2 7 3.5 7-3.5M3 13.9l7 3.5 7-3.5"/></svg>',
   };
 
   /* ======================= 应用状态 ======================= */
@@ -117,11 +146,19 @@
     bootLoading: true,
     bootError: null,
     view: 'studio',
+    category: null, // 当前曲风类别（v1.2 的 8 大类；旧后端为 null）
     styleId: null,
     instruments: [],
     mood: '',
     duration: 60,
     complexity: 'standard',
+    // 进阶设定（auto/null = 跟随曲风，不随生成请求发送）
+    mode: 'auto',
+    key: 'auto',
+    bpm: null,
+    bpmLastManual: null,
+    meter: 'auto',
+    emotionArc: 'auto',
     current: null, // { project, files, zip_url, guide, score, media }
     timeline: [],
     pendingTools: {},
@@ -140,6 +177,11 @@
     lastFailed: null,
     copyStore: new Map(),
     copySeq: 0,
+    versions: null, // 多版本缓存 { key, loaded, stale, versions, generatedAt, loading, mode, error, errorKind }
+    arrangeCtrl: null,
+    arrangeProjectId: null,
+    arrangeDirty: false,
+    arrangeRefreshing: null,
     initialized: false,
   };
 
@@ -197,7 +239,7 @@
   function formatKey(key) {
     const raw = String(key || '').trim();
     if (!raw) return { main: '—', raw: '' };
-    const m = raw.match(/^([A-Ga-g][#b♯♭]?)\s+([A-Za-z]+)$/);
+    const m = raw.match(/^([A-Ga-g][#b♯♭]?)\s+([A-Za-z_]+)$/);
     if (m && KEY_MODE_CN[m[2].toLowerCase()]) {
       const note = m[1].charAt(0).toUpperCase() + m[1].slice(1);
       return { main: `${note} ${KEY_MODE_CN[m[2].toLowerCase()]}`, raw };
@@ -574,7 +616,9 @@
   function styleArtWork(style, index = 0) {
     const p = paletteOf(style);
     const id = (style && style.id) || '';
-    const key = ['celtic', 'medieval', 'baroque', 'egyptian', 'opera', 'rock', 'pop', 'fusion'].includes(id) ? id : `v${index % 4}`;
+    const known = ['celtic', 'medieval', 'baroque', 'egyptian', 'opera', 'rock', 'pop', 'fusion'];
+    const theme = (style && (style.cover_theme || style.family)) || '';
+    const key = known.includes(theme) ? theme : (known.includes(id) ? id : `v${index % 4}`);
     let art = '';
     if (key === 'celtic') {
       art = `
@@ -801,10 +845,67 @@
     return meta && meta.name ? meta.name : id;
   }
 
+  /* ---------- v1.2：类别 / 进阶设定 辅助 ---------- */
+  function bootOptions() {
+    return (state.boot && state.boot.options) || { keys: [], modes: [], emotionArcs: [], categories: [] };
+  }
+  function hasCategories() { return !!(state.boot && state.boot.hasCategories); }
+  function hasAdvancedOptions() { return !!(state.boot && state.boot.hasAdvanced); }
+  function styleCategories() { return bootOptions().categories || []; }
+  function stylesForCategory(name) {
+    const cat = styleCategories().find((c) => c.name === name);
+    return cat ? cat.style_ids.map(findStyle).filter(Boolean) : [];
+  }
+  function categoryOfStyle(style) {
+    if (!style) return null;
+    if (hasCategories()) {
+      const cat = styleCategories().find((c) => c.style_ids.includes(style.id));
+      if (cat) return cat.name;
+    }
+    return style.category || null;
+  }
+  function clampBpm(n) {
+    const v = Math.round(Number(n));
+    if (!Number.isFinite(v)) return 96;
+    return Math.max(50, Math.min(180, v));
+  }
+  function parseKeyLike(key) {
+    const raw = String(key == null ? '' : key).trim();
+    const m = raw.match(/^([A-Ga-g][#b♯♭]?)\s+([A-Za-z_]+)$/);
+    if (m) return { tonic: m[1].charAt(0).toUpperCase() + m[1].slice(1), mode: m[2].toLowerCase() };
+    const t = raw.match(/^([A-Ga-g][#b♯♭]?)$/);
+    if (t) return { tonic: t[1].charAt(0).toUpperCase() + t[1].slice(1), mode: null };
+    return { tonic: null, mode: null };
+  }
+  function keyDisplayLabel(tonic, modeId) {
+    const t = tonic || '';
+    const m = MODE_SHORT[modeId] || (modeId ? String(modeId) : '');
+    return `${t}${m ? ` ${m}` : ''}`.trim() || '—';
+  }
+  function effectiveKeyInfo() {
+    const style = currentStyle();
+    const parsed = parseKeyLike(style && style.default_key);
+    const tonic = state.key !== 'auto' ? state.key : (parsed.tonic || 'D');
+    const modeId = state.mode !== 'auto' ? state.mode : (parsed.mode || 'major');
+    return { tonic, modeId, display: keyDisplayLabel(tonic, modeId) };
+  }
+  function projectKeyDisplay(project) {
+    if (!project) return '—';
+    if (typeof project.key_display === 'string' && project.key_display.trim()) return project.key_display.trim();
+    return formatKey(project.key).main;
+  }
+  function styleMetersOf(style) {
+    const list = style && Array.isArray(style.meters) ? style.meters.filter((m) => typeof m === 'string' && m) : [];
+    if (list.length) return list;
+    if (style && style.default_meter) return [style.default_meter];
+    return ['4/4'];
+  }
+
   function normalizeBootstrap(data) {
     if (!data || typeof data !== 'object') throw new ApiError('服务返回的数据格式不正确。', 0, data);
     const styles = Array.isArray(data.styles) ? data.styles.filter((s) => s && s.id) : [];
     if (!styles.length) throw new ApiError('服务没有返回曲风资料，请确认后端数据文件完整。', 0, data);
+    const styleIds = new Set(styles.map((s) => s.id));
     const rawInsts = data.instruments;
     const instArray = Array.isArray(rawInsts)
       ? rawInsts
@@ -813,6 +914,38 @@
     instArray.forEach((it) => { if (it && it.id) instruments[it.id] = it; });
     const lexicon = data.lexicon && typeof data.lexicon === 'object' ? data.lexicon : { title: '音乐小课堂', intro: '', terms: [], map: [] };
     const config = data.config && typeof data.config === 'object' ? data.config : {};
+    const rawOpts = data.options && typeof data.options === 'object' ? data.options : {};
+    const modes = Array.isArray(rawOpts.modes) ? rawOpts.modes.filter((m) => m && typeof m.id === 'string') : [];
+    const keys = Array.isArray(rawOpts.keys) ? rawOpts.keys.filter((k) => typeof k === 'string' && k) : [];
+    const emotionArcs = Array.isArray(rawOpts.emotion_arcs) ? rawOpts.emotion_arcs.filter((a) => a && typeof a.id === 'string') : [];
+    // 类别：优先 options.categories；否则从 styles[].category 派生；旧后端两者都没有 → 沿用旧平面 8 风格
+    const categories = [];
+    if (Array.isArray(rawOpts.categories)) {
+      rawOpts.categories.forEach((c) => {
+        if (!c || typeof c.name !== 'string' || !c.name) return;
+        const ids = (Array.isArray(c.style_ids) ? c.style_ids : []).filter((id) => styleIds.has(id));
+        if (ids.length) categories.push({ name: c.name, style_ids: ids });
+      });
+    }
+    if (!categories.length && styles.some((s) => s.category)) {
+      styles.forEach((s) => {
+        if (!s.category) return;
+        let cat = categories.find((c) => c.name === s.category);
+        if (!cat) { cat = { name: s.category, style_ids: [] }; categories.push(cat); }
+        if (!cat.style_ids.includes(s.id)) cat.style_ids.push(s.id);
+      });
+    }
+    if (categories.length) {
+      const covered = new Set(categories.reduce((arr, c) => arr.concat(c.style_ids), []));
+      const orphans = styles.filter((s) => !covered.has(s.id));
+      if (orphans.length) {
+        let other = categories.find((c) => c.name === '其他');
+        if (!other) { other = { name: '其他', style_ids: [] }; categories.push(other); }
+        orphans.forEach((s) => other.style_ids.push(s.id));
+      }
+    }
+    const hasCategories = categories.length > 1 || (categories.length === 1 && styles.some((s) => s.category));
+    const hasAdvanced = modes.length > 0 && keys.length > 0 && emotionArcs.length > 0;
     return {
       styles,
       instruments,
@@ -828,6 +961,9 @@
         base_url: typeof config.base_url === 'string' ? config.base_url : '',
         model: typeof config.model === 'string' ? config.model : '',
       },
+      options: { keys, modes, emotionArcs, categories },
+      hasCategories,
+      hasAdvanced,
     };
   }
 
@@ -837,9 +973,27 @@
     els.stepsBand = $('#stepsBand');
     els.inspiration = $('#inspiration');
     els.inspirationGrid = $('#inspirationGrid');
+    els.categoryChips = $('#categoryChips');
     els.styleGrid = $('#styleGrid');
     els.styleNote = $('#styleNote');
     els.styleHint = $('#styleHint');
+    els.advancedBox = $('#advancedBox');
+    els.advMode = $('#advMode');
+    els.advKey = $('#advKey');
+    els.advMeter = $('#advMeter');
+    els.advArc = $('#advArc');
+    els.advModeHint = $('#advModeHint');
+    els.advKeyHint = $('#advKeyHint');
+    els.advMeterHint = $('#advMeterHint');
+    els.advArcHint = $('#advArcHint');
+    els.advBpmHint = $('#advBpmHint');
+    els.advPreview = $('#advPreview');
+    els.advSummaryBadge = $('#advSummaryBadge');
+    els.bpmRange = $('#bpmRange');
+    els.bpmNumber = $('#bpmNumber');
+    els.bpmManualRow = $('#bpmManualRow');
+    els.bpmToggle = $('#bpmToggle');
+    els.arrangeRoot = $('#arrangeRoot');
     els.instChips = $('#instChips');
     els.instHint = $('#instHint');
     els.instNote = $('#instNote');
@@ -948,7 +1102,8 @@
     }
     const cards = [];
     INSPIRATIONS.forEach((conf, idx) => {
-      const style = findStyle(conf.styleId);
+      let style = findStyle(conf.styleId);
+      if (!style && conf.fallbackId) style = findStyle(conf.fallbackId);
       if (!style) return;
       const light = isLightColor(paletteOf(style)[0]);
       cards.push(`<button class="insp-card" type="button" data-inspiration="${esc(style.id)}" aria-label="用《${esc(conf.title)}》的灵感开始：${esc(style.name || style.id)}，${esc(conf.mood)}，${conf.duration} 秒">
@@ -961,7 +1116,7 @@
       </button>`);
     });
     if (!cards.length) {
-      grid.innerHTML = '<div class="boot-error" style="grid-column:1/-1"><strong>灵感卡暂时缺失</strong>后端没有返回示例所需的曲风（如凯尔特、巴洛克等）。你仍然可以在下方直接创作。</div>';
+      grid.innerHTML = '<div class="boot-error" style="grid-column:1/-1"><strong>灵感卡暂时缺失</strong>后端没有返回示例所需的曲风。你仍然可以在下方直接创作。</div>';
     } else {
       grid.innerHTML = cards.join('');
     }
@@ -983,7 +1138,8 @@
     const bpmSmall = style.default_bpm ? `默认 ${style.default_bpm}` : '';
     const meters = Array.isArray(style.meters) && style.meters.length ? style.meters.join(' / ') : (style.default_meter || '—');
     const key = formatKey(style.default_key);
-    return `<p class="sn-tagline">${esc(style.tagline || style.name || '')}</p>
+    const catName = categoryOfStyle(style);
+    return `${catName ? `<p class="sn-cat">${esc(catName)}${style.name_en ? ` · ${esc(style.name_en)}` : ''}</p>` : ''}<p class="sn-tagline">${esc(style.tagline || style.name || '')}</p>
       ${style.description ? `<p class="sn-desc">${esc(style.description)}</p>` : ''}
       <dl class="sn-facts">
         <div><dt>速度</dt><dd>${esc(bpm)}${bpmSmall ? `<small>${esc(bpmSmall)}</small>` : ''}</dd></div>
@@ -998,13 +1154,16 @@
   function renderStylePanel() {
     if (!els.styleGrid) return;
     if (!state.boot) {
+      els.styleGrid.className = 'style-grid';
       if (state.bootError) {
         els.styleGrid.innerHTML = `<div class="boot-error" style="grid-column:1/-1"><strong>曲风资料没加载出来</strong><p>${esc(state.bootError)}</p><p>请确认后端已启动（在项目目录运行 <code>python app.py</code>），然后重试。</p><button type="button" class="btn btn-outline btn-sm" data-action="retry-bootstrap">重新加载</button></div>`;
       } else {
         els.styleGrid.innerHTML = Array.from({ length: 8 }, () => '<span class="sk sk-style" aria-hidden="true"></span>').join('');
       }
+      if (els.categoryChips) els.categoryChips.innerHTML = '';
       if (els.styleNote) els.styleNote.innerHTML = '';
       if (els.styleHint) els.styleHint.textContent = '—';
+      if (els.advancedBox) els.advancedBox.hidden = true;
       if (els.instChips) els.instChips.innerHTML = '';
       if (els.instHint) els.instHint.textContent = '—';
       if (els.instNote) { els.instNote.textContent = ''; els.instNote.classList.remove('is-warn'); }
@@ -1016,22 +1175,167 @@
       updateControls();
       return;
     }
-    const style = currentStyle();
+    let style = currentStyle();
     if (!style) return;
-    const selected = state.styleId;
-    els.styleGrid.innerHTML = state.boot.styles.map((s) => {
-      const pal = paletteOf(s);
-      return `<button class="style-opt" type="button" data-style="${esc(s.id)}" aria-pressed="${s.id === selected}" title="${esc(s.tagline || s.name || '')}" style="--c1:${esc(pal[0])};--c2:${esc(pal[1])};--c3:${esc(pal[2])};--c4:${esc(pal[3])}">
-        <span class="so-icon" aria-hidden="true">${esc(s.icon || '♪')}</span><span class="so-name">${esc(s.name || s.id)}</span><span class="so-check" aria-hidden="true">${ICON.checkThin}</span>
-      </button>`;
-    }).join('');
-    if (els.styleHint) els.styleHint.textContent = `${state.boot.styles.length} 种风格`;
+    const withCats = hasCategories();
+    const cats = withCats ? styleCategories() : [];
+    if (withCats) {
+      if (!state.category || !cats.some((c) => c.name === state.category)) state.category = categoryOfStyle(style);
+      const list = stylesForCategory(state.category);
+      if (list.length && !list.some((s) => s.id === state.styleId)) {
+        state.styleId = list[0].id;
+        state.instruments = defaultInstrumentsFor(state.styleId);
+        ensureSelectionValid();
+        style = currentStyle();
+        if (!style) return;
+      }
+      if (els.categoryChips) {
+        els.categoryChips.innerHTML = cats.map((c) => {
+          const meta = CATEGORY_META[c.name] || {};
+          return `<button class="cat-chip" type="button" data-category="${esc(c.name)}" aria-pressed="${c.name === state.category}" title="${esc(meta.blurb || c.name)}">${esc(c.name)}</button>`;
+        }).join('');
+      }
+    } else if (els.categoryChips) {
+      els.categoryChips.innerHTML = '';
+    }
+
+    if (withCats) {
+      const list = stylesForCategory(state.category);
+      els.styleGrid.className = 'substyle-list';
+      els.styleGrid.innerHTML = list.map((s) => {
+        const pal = paletteOf(s);
+        const sub = [s.name_en || '', s.default_bpm != null ? `${s.default_bpm} BPM` : '', s.default_meter || ''].filter(Boolean).join(' · ');
+        return `<button class="style-row" type="button" data-style="${esc(s.id)}" aria-pressed="${s.id === state.styleId}" title="${esc(s.tagline || s.name || '')}" style="--c1:${esc(pal[0])};--c2:${esc(pal[1])};--c3:${esc(pal[2])};--c4:${esc(pal[3])}">
+          <span class="sr-bar" aria-hidden="true"></span><span class="sr-icon" aria-hidden="true">${esc(s.icon || '♪')}</span><span class="sr-text"><span class="sr-name">${esc(s.name || s.id)}</span><span class="sr-sub">${esc(sub)}</span></span><span class="sr-check" aria-hidden="true">${ICON.checkThin}</span>
+        </button>`;
+      }).join('');
+    } else {
+      const selected = state.styleId;
+      els.styleGrid.className = 'style-grid';
+      els.styleGrid.innerHTML = state.boot.styles.map((s) => {
+        const pal = paletteOf(s);
+        return `<button class="style-opt" type="button" data-style="${esc(s.id)}" aria-pressed="${s.id === selected}" title="${esc(s.tagline || s.name || '')}" style="--c1:${esc(pal[0])};--c2:${esc(pal[1])};--c3:${esc(pal[2])};--c4:${esc(pal[3])}">
+          <span class="so-icon" aria-hidden="true">${esc(s.icon || '♪')}</span><span class="so-name">${esc(s.name || s.id)}</span><span class="so-check" aria-hidden="true">${ICON.checkThin}</span>
+        </button>`;
+      }).join('');
+    }
+    if (els.styleHint) els.styleHint.textContent = withCats ? `${state.boot.styles.length} 种风格 · ${cats.length} 大类` : `${state.boot.styles.length} 种风格`;
     els.styleNote.innerHTML = styleNoteHtml(style);
     renderInstruments();
     renderMoodQuick();
     if (els.moodInput) els.moodInput.placeholder = moodPlaceholder(style);
     syncRadios();
+    renderAdvanced();
     updateControls();
+  }
+
+  /* ---------- v1.2：进阶设定渲染与 UI 同步 ---------- */
+  function setSelectOptions(select, options, value) {
+    if (!select) return;
+    select.innerHTML = options.map((o) => `<option value="${esc(o.value)}"${o.value === value ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+    select.value = options.some((o) => o.value === value) ? value : (options[0] ? options[0].value : '');
+  }
+
+  function renderAdvanced() {
+    const box = els.advancedBox;
+    if (!box) return;
+    if (!state.boot || !hasAdvancedOptions() || !currentStyle()) { box.hidden = true; return; }
+    box.hidden = false;
+    const opts = bootOptions();
+    const style = currentStyle() || {};
+    const meters = styleMetersOf(style);
+    if (state.mode !== 'auto' && !opts.modes.some((m) => m.id === state.mode)) state.mode = 'auto';
+    if (state.key !== 'auto' && !opts.keys.includes(state.key)) state.key = 'auto';
+    if (state.emotionArc !== 'auto' && !opts.emotionArcs.some((a) => a.id === state.emotionArc)) state.emotionArc = 'auto';
+    if (state.meter !== 'auto' && !meters.includes(state.meter)) state.meter = 'auto';
+    setSelectOptions(els.advMode, [{ value: 'auto', label: 'AI 自动（随曲风）' }].concat(opts.modes.map((m) => ({ value: m.id, label: m.name || m.id }))), state.mode);
+    setSelectOptions(els.advKey, [{ value: 'auto', label: 'AI 自动' }].concat(opts.keys.map((k) => ({ value: k, label: k }))), state.key);
+    setSelectOptions(els.advMeter, [{ value: 'auto', label: 'AI 自动' }].concat(meters.map((m) => ({ value: m, label: m }))), state.meter);
+    setSelectOptions(els.advArc, [{ value: 'auto', label: 'AI 自动（平稳推进）' }].concat(opts.emotionArcs.map((a) => ({ value: a.id, label: a.name || a.id }))), state.emotionArc);
+    syncAdvancedUI();
+  }
+
+  function updateAdvancedPreview() {
+    if (!els.advPreview || !state.boot || !hasAdvancedOptions()) return;
+    const opts = bootOptions();
+    const style = currentStyle() || {};
+    const meters = styleMetersOf(style);
+    const tone = effectiveKeyInfo();
+    const meter = state.meter !== 'auto' ? state.meter : (style.default_meter || meters[0] || '4/4');
+    const bpm = state.bpm != null ? state.bpm : (Number(style.default_bpm) || 96);
+    const arc = state.emotionArc !== 'auto' ? opts.emotionArcs.find((a) => a.id === state.emotionArc) : null;
+    const steady = opts.emotionArcs.find((a) => a.id === 'steady');
+    const arcName = (arc && arc.name) || (steady && steady.name) || '平稳推进';
+    els.advPreview.innerHTML = `将生成：<b>${esc(tone.display)}</b> · <b>${esc(meter)}</b> 拍 · <b>${esc(String(bpm))} BPM</b> · 情绪走向 <b>${esc(arcName)}</b>`;
+  }
+
+  function syncAdvancedUI() {
+    if (!els.advancedBox || els.advancedBox.hidden) return;
+    const opts = bootOptions();
+    const style = currentStyle() || {};
+    const meters = styleMetersOf(style);
+    const parsed = parseKeyLike(style.default_key);
+    const defaultDisplay = keyDisplayLabel(parsed.tonic || 'D', parsed.mode || 'major');
+    if (els.advMode) els.advMode.value = state.mode;
+    if (els.advKey) els.advKey.value = state.key;
+    if (els.advMeter) els.advMeter.value = state.meter;
+    if (els.advArc) els.advArc.value = state.emotionArc;
+    const modeObj = opts.modes.find((m) => m.id === state.mode);
+    if (els.advModeHint) els.advModeHint.textContent = state.mode === 'auto' ? `随曲风：${defaultDisplay}` : (modeObj && modeObj.mood ? `听感：${modeObj.mood}` : '');
+    if (els.advKeyHint) els.advKeyHint.textContent = state.key === 'auto' ? `随曲风主音：${parsed.tonic || '—'}` : '主音；与调式组合成最终调性';
+    if (els.advMeterHint) els.advMeterHint.textContent = `本曲风可选：${meters.join(' / ')}`;
+    const arcObj = opts.emotionArcs.find((a) => a.id === state.emotionArc);
+    const steadyObj = opts.emotionArcs.find((a) => a.id === 'steady');
+    if (els.advArcHint) {
+      els.advArcHint.textContent = state.emotionArc === 'auto'
+        ? (steadyObj && steadyObj.description ? steadyObj.description : '')
+        : (arcObj && arcObj.description ? arcObj.description : '');
+    }
+    const styleBpm = Number(style.default_bpm) || 96;
+    const manual = state.bpm != null;
+    $$('input[name="bpmMode"]').forEach((input) => { input.checked = input.value === (manual ? 'manual' : 'auto'); });
+    if (els.bpmManualRow) els.bpmManualRow.hidden = !manual;
+    if (els.bpmRange) {
+      els.bpmRange.disabled = !manual || !!(state.run && state.run.active);
+      if (manual) els.bpmRange.value = String(state.bpm);
+    }
+    if (els.bpmNumber) {
+      els.bpmNumber.disabled = !manual || !!(state.run && state.run.active);
+      if (manual) els.bpmNumber.value = String(state.bpm);
+    }
+    if (els.advBpmHint) els.advBpmHint.textContent = manual ? '手动速度：50–180 BPM，完全按你设定的速度生成。' : `随曲风：${styleBpm} BPM（可切到手动，在 50–180 之间调整）`;
+    const customCount = [state.mode !== 'auto', state.key !== 'auto', state.meter !== 'auto', state.emotionArc !== 'auto', state.bpm != null].filter(Boolean).length;
+    if (els.advSummaryBadge) {
+      els.advSummaryBadge.textContent = customCount ? `已自定义 ${customCount} 项` : 'AI 自动';
+      els.advSummaryBadge.classList.toggle('is-custom', customCount > 0);
+    }
+    updateAdvancedPreview();
+  }
+
+  function openAdvancedBox(open) {
+    if (els.advancedBox && !els.advancedBox.hidden) els.advancedBox.open = !!open;
+  }
+
+  function buildComposeParams() {
+    const style = currentStyle();
+    const params = {
+      style_id: style ? style.id : null,
+      instruments: state.instruments.slice(),
+      mood: state.mood.trim(),
+      duration_seconds: Number(state.duration) || 60,
+      complexity: state.complexity === 'simple' ? 'simple' : 'standard',
+    };
+    if (hasAdvancedOptions()) {
+      if (state.key && state.key !== 'auto') params.key = state.key;
+      if (state.mode && state.mode !== 'auto') params.mode = state.mode;
+      if (state.meter && state.meter !== 'auto') params.meter = state.meter;
+      if (state.emotionArc && state.emotionArc !== 'auto') params.emotion_arc = state.emotionArc;
+      if (state.bpm != null && Number.isFinite(Number(state.bpm))) params.bpm = clampBpm(state.bpm);
+    }
+    return params;
+  }
+  function hasCustomAdvanced() {
+    return state.mode !== 'auto' || state.key !== 'auto' || state.meter !== 'auto' || state.emotionArc !== 'auto' || state.bpm != null;
   }
 
   function renderInstruments() {
@@ -1080,11 +1384,12 @@
     $$('input[name="complexity"]').forEach((input) => { input.checked = input.value === state.complexity; });
   }
 
-  function syncFormFromProject(project) {
+  function syncFormFromProject(project, { withAdvanced = false } = {}) {
     if (!project) return;
     const styleId = project.style && project.style.id;
     if (styleId && findStyle(styleId)) state.styleId = styleId;
     const style = currentStyle();
+    state.category = categoryOfStyle(style);
     const allowed = style ? styleAllowedInstruments(style) : [];
     const projectInsts = Array.isArray(project.instruments) ? project.instruments.map((i) => (i && i.id) || i).filter((id) => typeof id === 'string') : [];
     let chosen = projectInsts.filter((id) => allowed.includes(id));
@@ -1103,19 +1408,74 @@
     state.duration = best;
     state.complexity = project.complexity === 'simple' ? 'simple' : 'standard';
     syncRadios();
+    if (withAdvanced) {
+      if (hasAdvancedOptions()) {
+        const optionGroups = bootOptions();
+        const parsed = parseKeyLike(project.key);
+        const modeId = project.mode && optionGroups.modes.some((m) => m.id === project.mode)
+          ? project.mode
+          : (parsed.mode && optionGroups.modes.some((m) => m.id === parsed.mode) ? parsed.mode : 'auto');
+        state.mode = modeId;
+        const tonic = project.tonic || parsed.tonic;
+        state.key = tonic && optionGroups.keys.includes(tonic) ? tonic : 'auto';
+        const bpm = Number(project.bpm);
+        state.bpm = Number.isFinite(bpm) && bpm >= 50 && bpm <= 180 ? Math.round(bpm) : null;
+        if (state.bpm != null) state.bpmLastManual = state.bpm;
+        const meters = styleMetersOf(style);
+        state.meter = project.meter && meters.includes(project.meter) ? project.meter : 'auto';
+        const arcId = project.emotion_arc && (project.emotion_arc.id || project.emotion_arc);
+        state.emotionArc = arcId && optionGroups.emotionArcs.some((a) => a.id === arcId)
+          ? arcId
+          : (optionGroups.emotionArcs.some((a) => a.id === 'steady') ? 'steady' : 'auto');
+      } else {
+        state.mode = 'auto';
+        state.key = 'auto';
+        state.meter = 'auto';
+        state.emotionArc = 'auto';
+        state.bpm = null;
+      }
+      openAdvancedBox(true);
+    }
   }
 
-  function selectStyle(styleId, { focus = false } = {}) {
+  function applyStyleSelection(styleId, { focus = false, silentMeter = false } = {}) {
     const style = findStyle(styleId);
-    if (!style || styleId === state.styleId) return;
+    if (!style) return false;
     state.styleId = styleId;
+    state.category = categoryOfStyle(style);
     state.instruments = defaultInstrumentsFor(styleId);
     ensureSelectionValid();
+    const meters = styleMetersOf(style);
+    if (state.meter !== 'auto' && !meters.includes(state.meter)) {
+      state.meter = 'auto';
+      if (!silentMeter) toast('这个曲风不支持所选拍号，已把拍号恢复为「自动」。', 'info');
+    }
     renderStylePanel();
     if (focus) {
-      const btn = Array.from(els.styleGrid.querySelectorAll('.style-opt')).find((b) => b.dataset.style === styleId);
+      const btn = Array.from(els.styleGrid.querySelectorAll('[data-style]')).find((b) => b.dataset.style === styleId);
       if (btn && !btn.disabled) btn.focus({ preventScroll: true });
     }
+    return true;
+  }
+
+  function selectStyle(styleId, opts = {}) {
+    if (!findStyle(styleId) || styleId === state.styleId) return;
+    applyStyleSelection(styleId, opts);
+  }
+
+  function selectCategory(name) {
+    if (!hasCategories() || name === state.category) return;
+    const list = stylesForCategory(name);
+    if (!list.length) return;
+    state.category = name;
+    const cur = currentStyle();
+    if (cur && list.some((s) => s.id === cur.id)) {
+      renderStylePanel();
+    } else {
+      applyStyleSelection(list[0].id);
+    }
+    const btn = Array.from(els.categoryChips ? els.categoryChips.querySelectorAll('.cat-chip') : []).find((b) => b.dataset.category === name);
+    if (btn && !btn.disabled) btn.focus({ preventScroll: true });
   }
 
   function toggleInstrument(id) {
@@ -1196,19 +1556,54 @@
       if (state.bootError) {
         list.innerHTML = `<div class="boot-error"><strong>曲风图鉴没能打开</strong><p>${esc(state.bootError)}</p><p>请确认后端已启动（在项目目录运行 <code>python app.py</code>），然后重试。</p><button type="button" class="btn btn-outline btn-sm" data-action="retry-bootstrap">重新加载</button></div>`;
       } else {
-        list.innerHTML = '<div class="boot-banner"><span class="mini-spin" aria-hidden="true"></span>正在整理八间曲风小屋…</div>';
+        list.innerHTML = '<div class="boot-banner"><span class="mini-spin" aria-hidden="true"></span>正在整理曲风图鉴……</div>';
       }
       if (index) index.innerHTML = '';
       return;
     }
     const styles = state.boot.styles;
-    if (index) {
-      index.innerHTML = styles.map((s, i) => {
-        const pal = paletteOf(s);
-        return `<button type="button" class="atlas-jump" data-jump-style="${esc(s.id)}" title="跳到 ${esc(s.name || s.id)}"><i style="background:${esc(pal[2])}" aria-hidden="true"></i>${pad2(i + 1)} ${esc(s.name || s.id)}<em>${esc(s.name_en || '')}</em></button>`;
+    if (hasCategories()) {
+      const cats = styleCategories();
+      if (index) {
+        index.innerHTML = cats.map((c, i) => {
+          const meta = CATEGORY_META[c.name] || {};
+          return `<button type="button" class="atlas-jump is-category" data-jump-category="${i}" title="${esc(meta.blurb || c.name)}"><i style="background:${esc(meta.color || '#bd5b35')}" aria-hidden="true"></i>${pad2(i + 1)} ${esc(c.name)}<em>${c.style_ids.length}</em></button>`;
+        }).join('');
+      }
+      let globalIdx = 0;
+      list.innerHTML = cats.map((c, i) => {
+        const meta = CATEGORY_META[c.name] || {};
+        const cards = c.style_ids.map((id) => findStyle(id)).filter(Boolean).map((s) => {
+          const html = atlasCardHtml(s, globalIdx);
+          globalIdx += 1;
+          return html;
+        }).join('');
+        if (!cards) return '';
+        return `<section class="atlas-category" id="atlas-cat-${i}" aria-labelledby="atlas-cat-${i}-title">
+          <header class="atlas-cat-head">
+            <span class="atlas-cat-no" aria-hidden="true">${pad2(i + 1)}</span>
+            <div class="atlas-cat-info">
+              <div class="atlas-cat-row"><h2 id="atlas-cat-${i}-title">${esc(c.name)}<em>${esc(meta.en || '')}</em></h2><span class="atlas-cat-count">${c.style_ids.length} 种风格</span></div>
+              ${meta.blurb ? `<p class="atlas-cat-blurb">${esc(meta.blurb)}</p>` : ''}
+            </div>
+          </header>
+          <div class="style-atlas">${cards}</div>
+        </section>`;
       }).join('');
+    } else {
+      if (index) {
+        index.innerHTML = styles.map((s, i) => {
+          const pal = paletteOf(s);
+          return `<button type="button" class="atlas-jump" data-jump-style="${esc(s.id)}" title="跳到 ${esc(s.name || s.id)}"><i style="background:${esc(pal[2])}" aria-hidden="true"></i>${pad2(i + 1)} ${esc(s.name || s.id)}<em>${esc(s.name_en || '')}</em></button>`;
+        }).join('');
+      }
+      list.innerHTML = `<div class="style-atlas">${styles.map((s, i) => atlasCardHtml(s, i)).join('')}</div>`;
     }
-    list.innerHTML = styles.map((s, i) => atlasCardHtml(s, i)).join('');
+  }
+
+  function jumpToCategory(i) {
+    const target = document.getElementById(`atlas-cat-${i}`);
+    if (target) target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   }
 
   function jumpToStyleCard(id) {
@@ -1223,9 +1618,12 @@
     }
     const style = findStyle(id);
     if (!style) return;
+    state.category = categoryOfStyle(style);
     state.styleId = id;
     state.instruments = defaultInstrumentsFor(id);
     ensureSelectionValid();
+    const meters = styleMetersOf(style);
+    if (state.meter !== 'auto' && !meters.includes(state.meter)) state.meter = 'auto';
     renderStylePanel();
     navigate('studio');
     window.setTimeout(() => {
@@ -1648,6 +2046,7 @@
     { id: 'guide', label: '制作指南' },
     { id: 'score', label: '简谱与和弦' },
     { id: 'cover', label: '封面与标题' },
+    { id: 'versions', label: '多版本' },
   ];
 
   function fileUrlFor(id, path) {
@@ -1814,8 +2213,9 @@
       if (parts.length) groups = `<div class="chord-groups">${parts.join('')}</div>`;
     }
     const key = formatKey(project.key);
+    const keyText = projectKeyDisplay(project);
     return `<div class="score-glance" aria-label="曲式与和弦速览">
-      <div class="glance-label"><span>曲式速览 · 能量曲线</span><em>${esc(key.main)} · ${esc(project.meter || '')} · ${esc(String(project.bpm != null ? project.bpm : '—'))} BPM</em></div>
+      <div class="glance-label"><span>曲式速览 · 能量曲线</span><em>${esc(keyText)} · ${esc(project.meter || '')} · ${esc(String(project.bpm != null ? project.bpm : '—'))} BPM</em></div>
       <div class="form-strip">${segs}</div>
       ${groups}
     </div>`;
@@ -1875,12 +2275,17 @@
   function metaHtml(project) {
     const styleName = (project.style && project.style.name) || '—';
     const styleEn = (project.style && project.style.name_en) || '';
-    const key = formatKey(project.key);
+    const styleCat = (project.style && project.style.category) || (project.style && findStyle(project.style.id) && findStyle(project.style.id).category) || '';
+    const styleSmall = [styleCat, styleEn].filter(Boolean).join(' · ');
+    const keyDisplay = projectKeyDisplay(project);
+    const keyRaw = typeof project.key === 'string' ? project.key.trim() : '';
     const bpm = project.bpm != null ? String(project.bpm) : '—';
     const meter = project.meter || '—';
     const dur = Number(project.duration_seconds) || Number(project.target_duration) || 0;
     const target = Number(project.target_duration) || 0;
     const mood = typeof project.mood === 'string' ? project.mood.trim() : '';
+    const arcObj = project.emotion_arc && typeof project.emotion_arc === 'object' ? project.emotion_arc : null;
+    const arcName = arcObj ? (arcObj.name || arcObj.id || '') : (typeof project.emotion_arc === 'string' ? project.emotion_arc : '');
     const insts = Array.isArray(project.instruments) ? project.instruments.filter(Boolean) : [];
     const instParts = insts.map((it) => {
       const meta = instrumentMeta(it.id) || {};
@@ -1889,12 +2294,13 @@
     });
     const durSmall = target && dur && Math.abs(target - dur) > 1 ? `目标 ${target} 秒` : '';
     return `<dl class="meta-grid">
-      <div class="meta-item"><dt class="meta-k">曲风</dt><dd class="meta-v">${esc(styleName)}${styleEn ? `<small>${esc(styleEn)}</small>` : ''}</dd></div>
+      <div class="meta-item"><dt class="meta-k">曲风</dt><dd class="meta-v">${esc(styleName)}${styleSmall ? `<small>${esc(styleSmall)}</small>` : ''}</dd></div>
       <div class="meta-item"><dt class="meta-k">情绪</dt><dd class="meta-v">${mood ? esc(mood) : '未指定'}</dd></div>
       <div class="meta-item"><dt class="meta-k">速度</dt><dd class="meta-v">${esc(bpm)} BPM</dd></div>
-      <div class="meta-item"><dt class="meta-k">调式</dt><dd class="meta-v">${esc(key.main)}${key.raw && key.raw !== key.main ? `<small>${esc(key.raw)}</small>` : ''}</dd></div>
+      <div class="meta-item"><dt class="meta-k">调式</dt><dd class="meta-v">${esc(keyDisplay)}${keyRaw && keyRaw !== keyDisplay ? `<small>${esc(keyRaw)}</small>` : ''}</dd></div>
       <div class="meta-item"><dt class="meta-k">拍号</dt><dd class="meta-v">${esc(meter)}</dd></div>
       <div class="meta-item"><dt class="meta-k">时长</dt><dd class="meta-v">${dur ? `约 ${formatDuration(dur)}` : '—'}${durSmall ? `<small>${esc(durSmall)}</small>` : ''}</dd></div>
+      ${arcName ? `<div class="meta-item meta-wide"><dt class="meta-k">情绪走向</dt><dd class="meta-v">${esc(arcName)}</dd></div>` : ''}
       <div class="meta-item meta-wide"><dt class="meta-k">乐器</dt><dd class="meta-v meta-insts">${instParts.join('') || '—'}</dd></div>
     </dl>`;
   }
@@ -1950,6 +2356,7 @@
       guide: guidePanelHtml(cur),
       score: `<div class="panel-head-row"><h3 class="panel-subtitle">简谱与和弦 <small>SCORE</small></h3>${(cur.files || []).some((f) => f && f.path === 'score.md') ? `<div class="panel-tools"><a class="text-link" href="${esc(downloadHref(cur.files.find((f) => f.path === 'score.md'), id))}" download>${ICON.download} 下载 score.md</a></div>` : ''}</div>${scoreGlanceHtml(p)}${cur.score && cur.score.trim() ? `<div class="md-body">${renderMarkdown(cur.score)}</div>` : '<div class="panel-empty"><strong>简谱还在路上</strong>这次没有取到简谱与和弦，可以重新生成一遍。</div>'}`,
       cover: coverPanelHtml(cur),
+      versions: versionsPanelHtml(),
     };
     return `<article class="result-card" id="resultCard" aria-labelledby="resultTitle">
       <div class="result-hero">
@@ -1983,6 +2390,7 @@
           </div>
           <div class="result-actions">
             <a class="btn btn-primary" id="zipBtn" href="${esc(cur.media.zipUrl)}" download>下载完整制作包 <span class="btn-ext">ZIP</span></a>
+            <button class="btn btn-outline" type="button" id="openArrangeBtn" title="进入编曲台：分轨试听、静音/独奏/音量、看谱与写谱">${ICON.arrange} 打开编曲台</button>
             <button class="btn btn-outline" type="button" id="focusRevise">${ICON.pen} 继续修改</button>
             <button class="btn btn-ghost btn-ghost-line" type="button" id="againBtn">${ICON.plus} 再做一首</button>
           </div>
@@ -2010,31 +2418,211 @@
     </article>`;
   }
 
+  /* ======================= 多版本（v1.2） ======================= */
+  function versionsKey(project) {
+    if (!project || !project.id) return '';
+    return `${project.id}@${project.updated_at || project.created_at || ''}`;
+  }
+
+  function freshVersions(key) {
+    return { key, loaded: false, stale: false, versions: null, generatedAt: null, loading: false, mode: null, error: null, errorKind: null };
+  }
+
+  function pauseVersionAudios() {
+    if (!els.resultArea) return;
+    $$('.version-audio', els.resultArea).forEach((a) => { try { a.pause(); } catch (err) { /* ignore */ } });
+  }
+
+  function versionCardHtml(entry, idx) {
+    const v = entry && typeof entry === 'object' ? entry : {};
+    const id = String(v.id || `v${idx}`);
+    const name = v.name || VERSION_NAMES[id] || '版本';
+    const url = localUrl(v.url);
+    const available = v.available !== false && !!url;
+    const dur = Number(v.duration_seconds);
+    const desc = typeof v.description === 'string' ? v.description : '';
+    let body = '';
+    if (available) {
+      body += `<audio class="version-audio" controls preload="none" src="${esc(url)}" aria-label="试听 ${esc(name)}"></audio>`;
+      body += `<div class="version-actions"><a class="btn btn-outline btn-sm" href="${esc(withQuery(url, { download: 1 }))}" download>${ICON.download} 下载 WAV</a>${id === 'full' ? '<span class="version-tag">与上方主试听相同</span>' : ''}</div>`;
+      const mids = Array.isArray(v.midi_files) ? v.midi_files.filter((m) => m && localUrl(m.url)) : [];
+      if (mids.length) {
+        body += `<div class="version-midi"><span>附分轨 MIDI</span>${mids.slice(0, 8).map((m) => {
+          const mu = localUrl(m.url);
+          const base = String(m.path || mu).split('/').pop() || 'MIDI';
+          return `<a href="${esc(withQuery(mu, { download: 1 }))}" download title="${esc(m.path || base)}">${esc(base)}</a>`;
+        }).join('')}</div>`;
+      }
+    } else {
+      body += `<div class="version-unavailable">${ICON.info}<span>${esc(v.reason || '这一版暂时不可用（这首曲子没有对应的音轨）。')}</span></div>`;
+    }
+    return `<article class="version-card${id === 'full' ? ' is-full' : ''}" data-version-id="${esc(id)}">
+      <div class="version-top"><h4 class="version-name"><span class="v-idx">${pad2(idx + 1)}</span>${esc(name)}</h4>${dur ? `<span class="version-dur">${esc(formatDuration(dur))}</span>` : ''}</div>
+      ${desc ? `<p class="version-desc">${esc(desc)}</p>` : ''}
+      ${body}
+    </article>`;
+  }
+
+  function versionsPanelHtml() {
+    const cur = state.current;
+    if (!cur || !cur.project) return '';
+    const key = versionsKey(cur.project);
+    const v = state.versions && state.versions.key === key ? state.versions : freshVersions(key);
+    const generating = !!(v.loading && v.mode === 'generating');
+    const loading = !!(v.loading && v.mode !== 'generating');
+    const hasVersions = Array.isArray(v.versions) && v.versions.length > 0;
+    let body = '';
+    if (v.error) {
+      body += `<div class="versions-error" role="alert">${ICON.alert}<span>${esc(v.error)}</span><button type="button" class="text-link" data-action="versions-retry">再试一次</button></div>`;
+    }
+    if (generating) {
+      body += `<div class="versions-loading" role="status"><span class="mini-spin" aria-hidden="true"></span><div><strong>正在生成 5 个版本…</strong><p>完整版、精简版、纯伴奏、无鼓版、高潮切片，一次做好。通常需要 5–20 秒，请稍候。</p></div></div><div class="versions-grid">${Array.from({ length: 4 }, () => '<div class="sk version-skeleton" aria-hidden="true"></div>').join('')}</div>`;
+    } else if (loading) {
+      body += `<div class="versions-loading" role="status"><span class="mini-spin" aria-hidden="true"></span><div><strong>正在看看有没有现成的版本…</strong><p>马上就好。</p></div></div>`;
+    } else if (hasVersions) {
+      const okCount = v.versions.filter((x) => x && x.available !== false).length;
+      const when = v.generatedAt ? formatDateTime(v.generatedAt) : '';
+      body += `<div class="versions-meta">共 ${v.versions.length} 个版本 · ${okCount} 个可试听${when ? ` · 生成于 ${esc(when)}` : ''}${v.stale ? ' · 作品已更新，可重新生成' : ''}</div><div class="versions-grid">${v.versions.map((entry, i) => versionCardHtml(entry, i)).join('')}</div>`;
+    } else if (v.loaded) {
+      body += v.stale
+        ? '<div class="versions-empty"><strong>作品刚刚更新过</strong>之前生成的多版本已经对不上新版本了；重新生成一次，就能听到新音频的 5 个版本。</div>'
+        : '<div class="versions-empty"><strong>还没有生成过多版本</strong>点右上角「生成多版本」，制作人会基于这首歌做出 5 个版本：完整版、精简版、纯伴奏、无鼓版、高潮切片。同一首曲子，让耳朵先替你做决定。</div>';
+    } else {
+      body += '<div class="versions-loading"><span class="mini-spin" aria-hidden="true"></span><div><strong>正在准备多版本…</strong></div></div>';
+    }
+    return `<div class="panel-head-row">
+      <h3 class="panel-subtitle">多版本 <small>VERSIONS</small></h3>
+      <div class="panel-tools"><button class="btn btn-primary btn-sm${v.loading ? ' is-loading' : ''}" id="versionsGenerateBtn" type="button"${v.loading ? ' disabled' : ''}><span class="btn-spinner" aria-hidden="true"></span><span class="btn-label">${generating ? '正在生成…' : (hasVersions ? '重新生成多版本' : '生成多版本')}</span></button></div>
+    </div>
+    <p class="versions-intro">${ICON.info}<span>同一首曲子的多个版本：<b>完整版、精简版、纯伴奏、无鼓版、高潮切片</b>。试听后挑一个最合心意的，下载 WAV 带走；作品修改或手写编辑后，旧版本会自动失效，重新生成即可。</span></p>
+    ${body}`;
+  }
+
+  function renderVersionsPanel() {
+    const panel = document.getElementById('panel-versions');
+    if (panel) panel.innerHTML = versionsPanelHtml();
+  }
+
+  function ensureVersionsLoaded() {
+    const cur = state.current;
+    if (!cur || !cur.project) return;
+    const key = versionsKey(cur.project);
+    if (!state.versions || state.versions.key !== key) state.versions = freshVersions(key);
+    const v = state.versions;
+    if (v.loading || v.loaded) return;
+    loadVersions();
+  }
+
+  async function loadVersions() {
+    const cur = state.current;
+    if (!cur || !cur.project) return;
+    const id = cur.project.id;
+    const key = versionsKey(cur.project);
+    if (!state.versions || state.versions.key !== key) state.versions = freshVersions(key);
+    const v = state.versions;
+    if (v.loading) return;
+    v.loading = true;
+    v.mode = 'loading';
+    v.error = null;
+    v.errorKind = null;
+    renderVersionsPanel();
+    try {
+      const res = await api(`/api/projects/${encodeURIComponent(id)}/variants`, { timeout: 30000 });
+      if (versionsKey(state.current && state.current.project) !== key) return;
+      v.versions = Array.isArray(res.versions) ? res.versions : [];
+      v.stale = !!res.stale;
+      v.generatedAt = res.generated_at || null;
+      v.loaded = true;
+      v.loading = false;
+      v.mode = null;
+      v.error = null;
+      renderVersionsPanel();
+    } catch (err) {
+      if (versionsKey(state.current && state.current.project) !== key) return;
+      v.loading = false;
+      v.mode = null;
+      v.errorKind = 'load';
+      v.error = `查看多版本时出了点问题：${(err && err.message) || '请稍后再试。'}`;
+      renderVersionsPanel();
+    }
+  }
+
+  async function generateVersions() {
+    const cur = state.current;
+    if (!cur || !cur.project) return;
+    const id = cur.project.id;
+    const key = versionsKey(cur.project);
+    if (!state.versions || state.versions.key !== key) state.versions = freshVersions(key);
+    const v = state.versions;
+    if (v.loading) return;
+    v.loading = true;
+    v.mode = 'generating';
+    v.error = null;
+    v.errorKind = null;
+    renderVersionsPanel();
+    try {
+      const res = await api(`/api/projects/${encodeURIComponent(id)}/variants`, { method: 'POST', body: {}, timeout: 200000 });
+      if (versionsKey(state.current && state.current.project) !== key) return;
+      v.versions = Array.isArray(res.versions) ? res.versions : [];
+      v.generatedAt = res.generated_at || null;
+      v.loaded = true;
+      v.stale = false;
+      v.loading = false;
+      v.mode = null;
+      v.error = null;
+      renderVersionsPanel();
+      const okCount = v.versions.filter((x) => x && x.available !== false).length;
+      toast(`多版本已生成：${okCount} 个版本可以试听。`, 'success');
+    } catch (err) {
+      if (versionsKey(state.current && state.current.project) !== key) return;
+      v.loading = false;
+      v.mode = null;
+      v.errorKind = 'generate';
+      v.error = `生成多版本失败：${(err && err.message) || '请稍后再试。'}`;
+      renderVersionsPanel();
+      toast('生成多版本失败，请稍后再试一次。', 'error');
+    }
+  }
+
+  function retryVersions() {
+    const v = state.versions;
+    if (!v) { loadVersions(); return; }
+    if (v.errorKind === 'generate') { v.error = null; generateVersions(); }
+    else { v.error = null; v.errorKind = null; v.loaded = false; loadVersions(); }
+  }
+
   function selectTab(tab) {
     if (!RESULT_TABS.some((t) => t.id === tab)) return;
     state.tab = tab;
     const area = els.resultArea;
     if (!area) return;
+    if (tab !== 'versions') pauseVersionAudios();
     $$('.tabs .tab', area).forEach((btn) => {
       const on = btn.dataset.tab === tab;
       btn.setAttribute('aria-selected', String(on));
       btn.tabIndex = on ? 0 : -1;
     });
     $$('.tab-panel', area).forEach((panel) => { panel.hidden = panel.id !== `panel-${tab}`; });
+    if (tab === 'versions') ensureVersionsLoaded();
   }
 
   function renderResult() {
     const area = els.resultArea;
     if (!area) return;
     stopAudio();
+    pauseVersionAudios();
     state.audioRetry = 0;
     const cur = state.current;
     if (!cur || !cur.project) {
       area.innerHTML = '';
+      state.versions = null;
       return;
     }
     if (!cur.media) cur.media = mediaFor({ project: cur.project, files: cur.files, zip_url: cur.zip_url });
     if (!RESULT_TABS.some((t) => t.id === state.tab)) state.tab = 'package';
+    // 多版本缓存按 工程 id + updated_at 失效：作品修改/手写编辑/重新载入后自动重置
+    const vKey = versionsKey(cur.project);
+    if (!state.versions || state.versions.key !== vKey) state.versions = freshVersions(vKey);
     state.copyStore = new Map();
     state.copySeq = 0;
     area.innerHTML = resultCardHtml(cur);
@@ -2065,6 +2653,7 @@
     }
     initPlayer();
     updateControls();
+    if (state.tab === 'versions') ensureVersionsLoaded();
   }
 
   /* ======================= 音频播放器 ======================= */
@@ -2395,7 +2984,8 @@
     try {
       const detail = await api(`/api/projects/${encodeURIComponent(id)}`, { timeout: 25000 });
       const cur = applyProjectDetail(detail);
-      syncFormFromProject(cur.project);
+      syncFormFromProject(cur.project, { withAdvanced: true });
+      state.versions = null;
       state.tab = 'package';
       resetTimeline({ placeholder: 'note', loadedTitle: cur.project.title || '未命名作品' });
       renderStylePanel();
@@ -2435,9 +3025,13 @@
     const busy = !!(run && run.active);
     const bootReady = !!(state.boot && !state.bootLoading && !state.bootError);
     const lockForm = busy || !bootReady;
-    $$('#styleGrid .style-opt, #instChips .inst-chip, #moodQuick .mood-chip').forEach((b) => { b.disabled = lockForm; });
+    $$('#categoryChips .cat-chip, #styleGrid .style-opt, #styleGrid .style-row, #instChips .inst-chip, #moodQuick .mood-chip').forEach((b) => { b.disabled = lockForm; });
     if (els.moodInput) els.moodInput.disabled = lockForm;
     $$('input[name="duration"], input[name="complexity"]').forEach((i) => { i.disabled = lockForm; });
+    $$('#advancedBox select, #advancedBox input[name="bpmMode"]').forEach((el) => { el.disabled = lockForm; });
+    const bpmManual = state.bpm != null;
+    if (els.bpmRange) els.bpmRange.disabled = lockForm || !bpmManual;
+    if (els.bpmNumber) els.bpmNumber.disabled = lockForm || !bpmManual;
     if (els.generateBtn) {
       els.generateBtn.disabled = lockForm;
       els.generateBtn.classList.toggle('is-loading', busy && run.kind === 'compose');
@@ -2741,15 +3335,10 @@
       toast('这个曲风暂时没有可用乐器，换一个曲风试试。', 'error');
       return;
     }
-    const params = {
-      style_id: style.id,
-      instruments: state.instruments.slice(),
-      mood: state.mood.trim(),
-      duration_seconds: Number(state.duration) || 60,
-      complexity: state.complexity === 'simple' ? 'simple' : 'standard',
-    };
+    const params = buildComposeParams();
     stopAudio();
     state.current = null;
+    state.versions = null;
     state.tab = 'package';
     hideHero(true);
     resetTimeline({ placeholder: 'none' });
@@ -2762,12 +3351,20 @@
     if (!state.boot) { toast('资料还在加载，稍等一下再试。', 'info'); return; }
     const style = findStyle(styleId);
     if (!style) return;
-    const conf = INSPIRATIONS.find((c) => c.styleId === styleId) || { mood: '', duration: 60, complexity: 'standard' };
+    const conf = INSPIRATIONS.find((c) => c.styleId === styleId || c.fallbackId === styleId) || { mood: '', duration: 60, complexity: 'standard' };
     state.styleId = styleId;
+    state.category = categoryOfStyle(style);
     state.instruments = defaultInstrumentsFor(styleId);
     state.mood = conf.mood || '';
     state.duration = conf.duration || 60;
     state.complexity = conf.complexity || 'standard';
+    // 灵感卡代表一个完整的「新点子」：进阶设定回到自动，跟随该曲风最本真的听感
+    state.mode = 'auto';
+    state.key = 'auto';
+    state.meter = 'auto';
+    state.emotionArc = 'auto';
+    state.bpm = null;
+    state.bpmLastManual = null;
     if (els.moodInput) els.moodInput.value = state.mood;
     renderStylePanel();
     startCompose();
@@ -2840,7 +3437,8 @@
       const detail = await api(`/api/projects/${encodeURIComponent(pid)}`, { timeout: 25000 });
       const cur = applyProjectDetail(detail);
       stopAudio();
-      syncFormFromProject(cur.project);
+      syncFormFromProject(cur.project, { withAdvanced: true });
+      state.versions = null;
       state.tab = 'package';
       renderStylePanel();
       renderResult();
@@ -3124,11 +3722,19 @@
     }
     if (action === 'retry-last-run') { retryLastRun(); return; }
     if (action === 'retry-project-load') { retryProjectLoad(el.dataset.projectId, el); return; }
+    if (action === 'versions-retry') { retryVersions(); return; }
+    if (action === 'arrange-go-studio') {
+      navigate('studio');
+      window.setTimeout(scrollToWorkspace, 110);
+      return;
+    }
+    if (action === 'arrange-go-works') { navigate('works'); return; }
+    if (action === 'arrange-retry') { enterArrange(); return; }
     if (action === 'go-create') {
       navigate('studio');
       window.setTimeout(() => {
         scrollToWorkspace();
-        const btn = els.styleGrid && els.styleGrid.querySelector('.style-opt');
+        const btn = els.styleGrid && els.styleGrid.querySelector('.style-opt, .style-row');
         if (btn && !btn.disabled) btn.focus({ preventScroll: true });
       }, 120);
     }
@@ -3197,6 +3803,21 @@
     const again = target.closest('#againBtn');
     if (again) { againStart(); return; }
 
+    const openArrange = target.closest('#openArrangeBtn');
+    if (openArrange) { navigate('arrange'); return; }
+
+    const versionsBtn = target.closest('#versionsGenerateBtn');
+    if (versionsBtn) {
+      if (!versionsBtn.disabled) generateVersions();
+      return;
+    }
+
+    const catBtn = target.closest('[data-category]');
+    if (catBtn && catBtn.closest('#categoryChips')) {
+      if (!catBtn.disabled) selectCategory(catBtn.dataset.category);
+      return;
+    }
+
     const styleBtn = target.closest('[data-style]');
     if (styleBtn && styleBtn.closest('#styleGrid')) {
       if (!styleBtn.disabled) selectStyle(styleBtn.dataset.style, { focus: true });
@@ -3220,6 +3841,9 @@
 
     const useStyleBtn = target.closest('[data-use-style]');
     if (useStyleBtn) { useStyleFromAtlas(useStyleBtn.dataset.useStyle); return; }
+
+    const jumpCatBtn = target.closest('[data-jump-category]');
+    if (jumpCatBtn) { jumpToCategory(Number(jumpCatBtn.dataset.jumpCategory)); return; }
 
     const jumpBtn = target.closest('[data-jump-style]');
     if (jumpBtn) { jumpToStyleCard(jumpBtn.dataset.jumpStyle); return; }
@@ -3273,9 +3897,30 @@
 
   function onDocumentChange(e) {
     const t = e.target;
+    if (t instanceof HTMLSelectElement) {
+      if (t.id === 'advMode') state.mode = t.value || 'auto';
+      else if (t.id === 'advKey') state.key = t.value || 'auto';
+      else if (t.id === 'advMeter') state.meter = t.value || 'auto';
+      else if (t.id === 'advArc') state.emotionArc = t.value || 'auto';
+      else return;
+      syncAdvancedUI();
+      return;
+    }
     if (!(t instanceof HTMLInputElement)) return;
-    if (t.name === 'duration') state.duration = Number(t.value) || 60;
-    else if (t.name === 'complexity') state.complexity = t.value === 'simple' ? 'simple' : 'standard';
+    if (t.name === 'duration') { state.duration = Number(t.value) || 60; return; }
+    if (t.name === 'complexity') { state.complexity = t.value === 'simple' ? 'simple' : 'standard'; return; }
+    if (t.name === 'bpmMode') {
+      if (t.value === 'manual') {
+        const style = currentStyle() || {};
+        const fallback = clampBpm(Number(style.default_bpm) || 96);
+        const v = state.bpmLastManual != null ? clampBpm(state.bpmLastManual) : fallback;
+        state.bpm = v;
+        state.bpmLastManual = v;
+      } else {
+        state.bpm = null;
+      }
+      syncAdvancedUI();
+    }
   }
 
   function onDocumentKeydown(e) {
@@ -3304,12 +3949,49 @@
       els.heroStart.addEventListener('click', () => {
         scrollToWorkspace();
         window.setTimeout(() => {
-          const btn = els.styleGrid && els.styleGrid.querySelector('.style-opt');
+          const btn = els.styleGrid && els.styleGrid.querySelector('.style-opt, .style-row');
           if (btn && !btn.disabled) btn.focus({ preventScroll: true });
         }, prefersReducedMotion() ? 0 : 450);
       });
     }
     if (els.generateBtn) els.generateBtn.addEventListener('click', startCompose);
+    if (els.bpmRange) {
+      els.bpmRange.addEventListener('input', () => {
+        if (state.bpm == null || (state.run && state.run.active)) return;
+        const v = clampBpm(Number(els.bpmRange.value));
+        state.bpm = v;
+        state.bpmLastManual = v;
+        if (els.bpmNumber) els.bpmNumber.value = String(v);
+        updateAdvancedPreview();
+      });
+    }
+    if (els.bpmNumber) {
+      els.bpmNumber.addEventListener('input', () => {
+        if (state.bpm == null) return;
+        const raw = els.bpmNumber.value;
+        if (raw === '') return;
+        const n = Number(raw);
+        if (Number.isFinite(n) && n >= 50 && n <= 180) {
+          state.bpm = Math.round(n);
+          state.bpmLastManual = state.bpm;
+          if (els.bpmRange) els.bpmRange.value = String(state.bpm);
+          updateAdvancedPreview();
+        }
+      });
+      els.bpmNumber.addEventListener('change', () => {
+        if (state.bpm == null) return;
+        const style = currentStyle() || {};
+        const fallback = clampBpm(Number(style.default_bpm) || 96);
+        const base = els.bpmNumber.value === '' ? (state.bpmLastManual != null ? state.bpmLastManual : fallback) : Number(els.bpmNumber.value);
+        const v = clampBpm(Number.isFinite(base) ? base : fallback);
+        state.bpm = v;
+        state.bpmLastManual = v;
+        syncAdvancedUI();
+      });
+    }
+    if (els.advancedBox) {
+      els.advancedBox.addEventListener('toggle', () => { if (els.advancedBox.open) syncAdvancedUI(); });
+    }
     if (els.moodInput) {
       els.moodInput.addEventListener('input', () => {
         state.mood = els.moodInput.value;
@@ -3351,8 +4033,136 @@
     if (next !== state.view) applyView(next);
   }
 
+  /* ======================= 编曲台（v1.2，模块由 /static/arrange.js 提供） ======================= */
+  function renderArrangeFallback(kind, detail) {
+    const root = document.getElementById('arrangeRoot');
+    if (!root) return;
+    let title = '';
+    let text = '';
+    let actions = '';
+    let art = '';
+    if (kind === 'empty') {
+      title = '编曲台还空着。';
+      text = '先做一首歌，或到作品集挑一首已完成的单曲，再回来这里：你能看到每条轨的音符、静音 / 独奏 / 调音量、逐轨听分轨音频，还能直接在乐谱上写谱。';
+      art = idleSvg();
+      actions = `<button type="button" class="btn btn-primary" data-action="arrange-go-studio">去制作一首 ${ICON.arrow}</button><button type="button" class="btn btn-outline" data-action="arrange-go-works">从作品集挑一首</button>`;
+    } else if (kind === 'missing') {
+      title = '编曲台模块还没加载。';
+      text = '页面没有拿到编曲台模块（/static/arrange.js 与 /static/notation.js），或它们暂时不可用。请确认后端已提供这两个文件后刷新页面；制作台、风格图鉴、作品集等其它功能不受影响。';
+      actions = '<button type="button" class="btn btn-primary" data-action="arrange-retry">重新加载编曲台</button><button type="button" class="btn btn-outline" data-action="arrange-go-studio">回到制作台</button>';
+    } else {
+      title = '编曲台没能打开。';
+      text = `载入编曲台时出了点问题${detail ? `（${String(detail).slice(0, 160)}）` : ''}。你的作品仍在作品集里，不会丢失。`;
+      actions = '<button type="button" class="btn btn-primary" data-action="arrange-retry">再试一次</button><button type="button" class="btn btn-outline" data-action="arrange-go-studio">回到制作台</button>';
+    }
+    root.innerHTML = `<div class="arrange-fallback-wrap"><div class="arrange-fallback"><div class="arrange-fallback-art" aria-hidden="true">${art}</div><p class="arrange-fallback-kicker">编曲台 / ARRANGE</p><h1>${esc(title)}</h1><p>${esc(text)}</p><div class="arrange-fallback-actions">${actions}</div></div></div>`;
+  }
+
+  function enterArrange() {
+    const root = document.getElementById('arrangeRoot');
+    if (!root) return;
+    if (state.arrangeCtrl) {
+      try { state.arrangeCtrl.destroy(); } catch (err) { /* ignore */ }
+      state.arrangeCtrl = null;
+    }
+    const cur = state.current;
+    const pid = cur && cur.project && cur.project.id;
+    if (!pid) {
+      state.arrangeProjectId = null;
+      renderArrangeFallback('empty');
+      return;
+    }
+    const mod = window.MuseArrange;
+    state.arrangeProjectId = pid;
+    if (!mod || typeof mod.mount !== 'function') {
+      renderArrangeFallback('missing');
+      return;
+    }
+    root.innerHTML = '';
+    const instrumentsMeta = state.boot && state.boot.instruments ? Object.values(state.boot.instruments) : undefined;
+    try {
+      const ctrl = mod.mount(root, {
+        projectId: pid,
+        instruments: instrumentsMeta,
+        onBack: backFromArrange,
+        onToast: (msg, type) => { if (msg) toast(String(msg), type === 'error' || type === 'success' ? type : 'info'); },
+        onProjectUpdated: (project) => { handleArrangeProjectUpdated(project); },
+      });
+      if (ctrl && typeof ctrl.then === 'function') {
+        ctrl.then((c) => {
+          if (state.view === 'arrange' && state.arrangeProjectId === pid) state.arrangeCtrl = c || null;
+        }).catch((err) => {
+          if (state.view === 'arrange' && state.arrangeProjectId === pid) {
+            state.arrangeCtrl = null;
+            renderArrangeFallback('error', err && err.message);
+          }
+        });
+        state.arrangeCtrl = null;
+      } else {
+        state.arrangeCtrl = ctrl || null;
+      }
+    } catch (err) {
+      state.arrangeCtrl = null;
+      renderArrangeFallback('error', err && err.message);
+    }
+  }
+
+  function leaveArrange() {
+    if (state.arrangeCtrl) {
+      try { state.arrangeCtrl.destroy(); } catch (err) { /* ignore */ }
+      state.arrangeCtrl = null;
+    }
+    const root = document.getElementById('arrangeRoot');
+    if (root) root.innerHTML = '';
+    state.arrangeProjectId = null;
+    if (state.arrangeDirty) refreshCurrentFromServer();
+  }
+
+  function backFromArrange() {
+    navigate('studio');
+    const wait = state.arrangeDirty ? refreshCurrentFromServer() : Promise.resolve(true);
+    Promise.resolve(wait).then(() => {
+      window.setTimeout(() => { if (state.current && state.current.project) scrollToResult(); }, 90);
+    });
+  }
+
+  async function refreshCurrentFromServer() {
+    const cur = state.current;
+    if (!cur || !cur.project || !cur.project.id) { state.arrangeDirty = false; return false; }
+    if (state.arrangeRefreshing) return state.arrangeRefreshing;
+    const id = cur.project.id;
+    state.arrangeRefreshing = (async () => {
+      try {
+        const detail = await api(`/api/projects/${encodeURIComponent(id)}`, { timeout: 25000 });
+        if (!state.current || !state.current.project || state.current.project.id !== id) return false;
+        applyProjectDetail(detail);
+        renderResult();
+        state.works = null;
+        state.arrangeDirty = false;
+        return true;
+      } catch (err) {
+        return false;
+      } finally {
+        state.arrangeRefreshing = null;
+      }
+    })();
+    return state.arrangeRefreshing;
+  }
+
+  async function handleArrangeProjectUpdated(project) {
+    if (!project || !project.id) return;
+    const cur = state.current;
+    if (!cur || !cur.project || cur.project.id !== project.id) return;
+    state.arrangeDirty = true;
+    cur.project = Object.assign({}, cur.project, project);
+    cur.media = mediaFor({ project: cur.project, files: cur.files, zip_url: cur.zip_url });
+    renderResult();
+    await refreshCurrentFromServer();
+  }
+
   function applyView(view, { scroll = true } = {}) {
     if (!VIEWS.includes(view)) view = 'studio';
+    if (state.view === 'arrange' && view !== 'arrange') leaveArrange();
     state.view = view;
     document.body.dataset.view = view;
     VIEWS.forEach((v) => {
@@ -3364,7 +4174,9 @@
       else a.removeAttribute('aria-current');
     });
     document.title = `${VIEW_TITLES[view]} · 谱梦师 MuseSmith`;
-    if (view === 'styles') {
+    if (view === 'arrange') {
+      enterArrange();
+    } else if (view === 'styles') {
       renderStylesView();
       if (state.pendingStyleFocus && state.boot) {
         const id = state.pendingStyleFocus;
@@ -3425,6 +4237,14 @@
       } else {
         ensureSelectionValid();
       }
+      if (!hasAdvancedOptions()) {
+        state.mode = 'auto';
+        state.key = 'auto';
+        state.meter = 'auto';
+        state.emotionArc = 'auto';
+        state.bpm = null;
+      }
+      state.category = categoryOfStyle(currentStyle());
       applyMode();
       renderStylePanel();
       renderInspirations();

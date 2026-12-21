@@ -601,6 +601,96 @@ class TestLocalNewSong(AgentLocalBase):
         self.assertEqual([e for e in self.events if e.get("type") == "tool_start"], [])
 
 
+    # ---- v1.2 进阶设定 ----
+    def test_v12_advanced_params_flow(self):
+        params = {
+            "style_id": "baroque",
+            "instruments": ["harpsichord", "flute", "cello"],
+            "mood": "华丽",
+            "duration_seconds": 20,
+            "complexity": "standard",
+            "key": "D",
+            "mode": "dorian",
+            "meter": "3/4",
+            "emotion_arc": "calm_to_burst",
+            "seed": 21,
+        }
+        result = self.run_local("请帮我做一首新歌。", params)
+        self.assert_well_formed_events(self.events)
+        self.assertTrue(result["ok"], result)
+        pid = result["project_id"]
+        project = self.store.load(pid)
+        self.assertEqual(project["key"], "D dorian")
+        self.assertEqual(project["tonic"], "D")
+        self.assertEqual(project["mode"], "dorian")
+        self.assertEqual(project["key_display"], "D 多利亚调式")
+        self.assertEqual(project["meter"], "3/4")
+        self.assertIsInstance(project["emotion_arc"], dict)
+        self.assertEqual(project["emotion_arc"].get("id"), "calm_to_burst")
+        self.assertEqual(project["emotion_arc"].get("name"), "安静→爆发")
+        self.assertEqual(project["style"]["category"], "古典与戏剧")
+        # compose 工具参数透传了进阶设定
+        cargs = next(e for e in self.events if e["type"] == "tool_start" and e["tool"] == "compose_song")["args"]
+        self.assertEqual(
+            {k: cargs.get(k) for k in ("key", "mode", "meter", "emotion_arc")},
+            {"key": "D", "mode": "dorian", "meter": "3/4", "emotion_arc": "calm_to_burst"},
+        )
+        # 没有 warning（没有触发非法回退）
+        self.assertFalse([e for e in self.events if e.get("type") == "warning"], self.events)
+        # 情绪走向改变能量曲线：B/A″ 高于 intro
+        energies = {s["id"]: s["energy"] for s in project["form"]}
+        self.assertGreater(energies["B"], energies["intro"])
+        self.assertGreaterEqual(energies["A3"], energies["B"] - 1e-9)
+        # 交付说明提到最终调性中文显示、拍号、情绪走向与进阶设定
+        msg = result["message"]
+        for needle in ("D 多利亚调式", "3/4", "安静→爆发", "进阶设定", "巴洛克"):
+            self.assertIn(needle, msg, f"交付说明缺少 {needle}")
+        from music_agent.music import validator as _validator
+
+        self.assertEqual(_validator.validate(project), [], "3/4 + 多利亚 + 情绪走向工程必须通过校验")
+        self.assert_files(pid)
+
+    def test_v12_invalid_advanced_params_fall_back(self):
+        params = {
+            "style_id": "celtic",
+            "instruments": ["tin_whistle", "harp"],
+            "duration_seconds": 20,
+            "mode": "bogus_mode",
+            "meter": "5/4",
+            "emotion_arc": "nope",
+            "key": "H",
+            "seed": 12,
+        }
+        result = self.run_local("", params)
+        self.assert_well_formed_events(self.events)
+        self.assertTrue(result["ok"], result)
+        warns = [e.get("text") or "" for e in self.events if e.get("type") == "warning"]
+        for needle in ("bogus_mode", "5/4", "nope", "H"):
+            self.assertTrue(any(needle in w for w in warns), f"应有关于 {needle} 的 warning：{warns}")
+        self.assertTrue(all("已改用该风格默认" in w for w in warns))
+        project = self.store.load(result["project_id"])
+        self.assertEqual(project["key"], "D major", "非法 key/mode 应回退风格默认调性")
+        self.assertEqual(project["meter"], "6/8", "非法拍号应回退风格默认拍号")
+        self.assertEqual(project["emotion_arc"].get("id"), "steady", "非法情绪走向应回退 steady")
+        # 非法值不会传给作曲引擎
+        cargs = next(e for e in self.events if e["type"] == "tool_start" and e["tool"] == "compose_song")["args"]
+        for field in ("key", "mode", "meter", "emotion_arc"):
+            self.assertNotIn(field, cargs, f"非法 {field} 不应透传给引擎")
+        self.assert_files(result["project_id"])
+
+    def test_v12_message_advanced_params(self):
+        # 消息里写“3/4 拍 + 多利亚 + 情绪走向…”也能生效（params 未指定时）
+        result = self.run_local("做一首20秒的巴洛克，3/4拍，D 多利亚，情绪走向安静→爆发")
+        self.assert_well_formed_events(self.events)
+        self.assertTrue(result["ok"], result)
+        project = self.store.load(result["project_id"])
+        self.assertEqual(project["style"]["id"], "baroque")
+        self.assertEqual(project["meter"], "3/4")
+        self.assertEqual(project["key"], "D dorian")
+        self.assertEqual(project["emotion_arc"].get("id"), "calm_to_burst")
+        self.assertIn("D 多利亚调式", result["message"])
+
+
 class TestLocalKnowledge(AgentLocalBase):
     def test_term_question(self):
         result = self.run_local("什么是动机？")
@@ -661,6 +751,23 @@ class TestLocalKnowledge(AgentLocalBase):
         self.assertIsNone(result["project_id"])
         for name in ("凯尔特民谣", "巴洛克", "摇滚", "古埃及", "现代融合"):
             self.assertIn(name, result["message"])
+        # v1.2：24 种曲风 / 8 大类都列出来（含新子风格）
+        for name in ("古风", "Lofi 低保真", "治愈钢琴", "史诗管弦", "英伦摇滚", "和风", "阿拉伯/中东"):
+            self.assertIn(name, result["message"], f"曲风列表缺少 {name}")
+        for cat in ("流行", "电子", "国风与融合", "世界民族", "摇滚与独立", "嘻哈/R&B", "纯音乐与氛围", "古典与戏剧"):
+            self.assertIn(cat, result["message"], f"曲风列表缺少类别 {cat}")
+        self.assertIn("24", result["message"])
+
+    def test_new_style_question(self):
+        result = self.run_local("古风有什么特点？")
+        self.assert_well_formed_events(self.events)
+        self.assertTrue(result["ok"], result)
+        self.assertIsNone(result["project_id"])
+        self.assertIn("古风", result["message"])
+        self.assertIn("国风与融合", result["message"])  # 风格卡里的 category
+        self.assertIn("笛子", result["message"])
+        self.assertIn("get_style_card", [e["tool"] for e in self.events if e.get("type") == "tool_start"])
+        self.assertEqual([p["id"] for p in self.store.list()], [self.base_pid])
 
 
 class TestLocalModify(AgentLocalBase):
@@ -1004,6 +1111,88 @@ class TestToolsDirect(unittest.TestCase):
         self.assertTrue(r["error"])
         self.assertIn("旋律", r["error"], "应提示需要至少一件旋律乐器")
         self.assertEqual(self.store.list(), [])
+
+    def test_compose_advanced_args(self):
+        r = self.runner.run(
+            "compose_song",
+            {
+                "style_id": "baroque",
+                "instruments": ["harpsichord", "flute"],
+                "duration_seconds": 20,
+                "key": "D",
+                "mode": "dorian",
+                "meter": "3/4",
+                "emotion_arc": "rise",
+                "seed": 5,
+            },
+        )
+        self.assertTrue(r["ok"], r)
+        project = self.store.load(self.ctx.project_id)
+        self.assertEqual(project["key"], "D dorian")
+        self.assertEqual(project["tonic"], "D")
+        self.assertEqual(project["mode"], "dorian")
+        self.assertEqual(project["key_display"], "D 多利亚调式")
+        self.assertEqual(project["meter"], "3/4")
+        self.assertEqual(project["emotion_arc"].get("id"), "rise")
+        # 摘要与 data 也带进阶信息（trace/LLM 可见）
+        self.assertIn("D 多利亚调式", r["summary"])
+        self.assertIn("3/4", r["summary"])
+        self.assertIn("情绪走向", r["summary"])
+        self.assertEqual(r["data"]["key_display"], "D 多利亚调式")
+        self.assertEqual(r["data"]["mode"], "dorian")
+        self.assertEqual((r["data"]["emotion_arc"] or {}).get("id"), "rise")
+        # 完整调性字符串 key 也支持："D dorian" 等价于 key D + mode dorian
+        r2 = self.runner.run(
+            "compose_song",
+            {"style_id": "celtic", "instruments": ["tin_whistle", "harp"], "duration_seconds": 20, "key": "D dorian", "seed": 5},
+        )
+        self.assertTrue(r2["ok"], r2)
+        self.assertEqual(self.store.load(self.ctx.project_id)["key"], "D dorian")
+        # "auto" 视为未指定 → 风格默认
+        r3 = self.runner.run(
+            "compose_song",
+            {
+                "style_id": "celtic",
+                "instruments": ["tin_whistle", "harp"],
+                "duration_seconds": 20,
+                "key": "auto",
+                "mode": "auto",
+                "meter": "auto",
+                "emotion_arc": "auto",
+                "seed": 5,
+            },
+        )
+        self.assertTrue(r3["ok"], r3)
+        p3 = self.store.load(self.ctx.project_id)
+        self.assertEqual(p3["key"], "D major")
+        self.assertEqual(p3["meter"], "6/8")
+        self.assertEqual(p3["emotion_arc"].get("id"), "steady")
+
+    def test_compose_invalid_advanced_errors(self):
+        cases = [
+            ({"mode": "bogus"}, "不支持的调式"),
+            ({"key": "H"}, "不支持的调号"),
+            ({"emotion_arc": "nope"}, "不支持的情绪走向"),
+            ({"meter": "5/4"}, "拍号"),
+        ]
+        for extra, needle in cases:
+            with self.subTest(extra=extra):
+                self.events.clear()
+                args = {"style_id": "celtic", "instruments": ["tin_whistle", "harp"], "duration_seconds": 20}
+                args.update(extra)
+                r = self.runner.run("compose_song", args)
+                self.assertFalse(r["ok"], r)
+                self.assertIn(needle, r["error"])
+                self.assertIn("可选", r["error"])
+                self.assertEqual(self.store.list(), [], "参数非法时不应留下工程")
+                self.assertEqual(self.events[-1]["type"], "tool_end")
+                self.assertFalse(self.events[-1]["ok"])
+        # 3/4 不在 celtic 的可用拍号内 → 中文错误列出可选拍号
+        r = self.runner.run("compose_song", {"style_id": "celtic", "meter": "3/4", "duration_seconds": 20})
+        self.assertFalse(r["ok"])
+        self.assertIn("3/4", r["error"])
+        self.assertIn("6/8", r["error"])
+        self.assertIn("4/4", r["error"])
 
     def test_compose_validate_revise_chain(self):
         r = self.runner.run("compose_song", {"style_id": "celtic", "instruments": ["tin_whistle", "harp"], "duration_seconds": 20, "seed": 42})

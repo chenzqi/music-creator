@@ -24,6 +24,7 @@
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import math
 import random
@@ -33,8 +34,17 @@ import time
 import unicodedata
 from datetime import datetime
 
-from ..knowledge import get_instruments, get_style, get_styles
+from ..knowledge import (
+    get_emotion_arc_options,
+    get_instruments,
+    get_key_options,
+    get_mode_options,
+    get_style,
+    get_styles,
+)
 from .theory import (
+    KEY_NAMES,
+    MODE_IDS,
     NOTE_TO_PC,
     bar_index,
     chord_name_cn,
@@ -47,6 +57,7 @@ from .theory import (
     normalize_meter,
     parse_key,
     pc_name,
+    remap_progression_symbols,
     scale_notes,
     scale_pcs,
 )
@@ -204,6 +215,234 @@ def _scale_pcs_from_project(project: dict) -> set[int]:
         return set(scale_pcs(project.get("key", "")))
     except ValueError:
         return set()
+
+
+# ---------------------------------------------------------------------------
+# v1.2：调式 / 调号 / 拍号 / 情绪走向
+# ---------------------------------------------------------------------------
+
+#: 情绪走向对六段能量的增量（相对曲风默认能量曲线；结果 clamp 到 0.25–1.0）。
+#: steady 与旧版默认曲线完全一致；其余走向体现各自的方向，且彼此不同。
+EMOTION_ARC_DELTAS: dict[str, dict[str, float]] = {
+    "steady": {"intro": 0.0, "A": 0.0, "A2": 0.0, "B": 0.0, "A3": 0.0, "outro": 0.0},
+    "rise": {"intro": -0.06, "A": -0.04, "A2": -0.01, "B": 0.04, "A3": 0.07, "outro": -0.06},
+    "calm_to_burst": {"intro": -0.10, "A": -0.10, "A2": -0.06, "B": 0.06, "A3": 0.10, "outro": -0.10},
+    "sad_to_relief": {"intro": -0.04, "A": -0.06, "A2": -0.07, "B": 0.03, "A3": 0.09, "outro": -0.06},
+    "happy_to_soft": {"intro": 0.04, "A": 0.06, "A2": 0.06, "B": 0.04, "A3": -0.04, "outro": -0.08},
+    "intense_to_calm": {"intro": 0.04, "A": 0.08, "A2": 0.07, "B": 0.05, "A3": -0.07, "outro": -0.10},
+}
+
+_WHITESPACE_RE = re.compile(r"\s+")
+
+
+def _is_auto(value) -> bool:
+    """判断请求参数是否表示「自动 / 不指定」。"""
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return value.strip().lower() in ("", "auto", "自动", "随曲风", "默认")
+    return False
+
+
+def _tonic_from_text(text: str) -> str | None:
+    """把裸主音（'D'、'd'、'Db'、'bb'、'F#'）规整成升号侧音名；无法识别返回 None。"""
+    raw = str(text or "").strip()
+    if not raw:
+        return None
+    root = raw[0].upper() + raw[1:].lower()
+    if root not in NOTE_TO_PC:
+        return None
+    return pc_name(NOTE_TO_PC[root])
+
+
+def _resolve_mode_id(raw) -> str:
+    """把请求里的 mode 规整成 options 中的调式 id；非法值抛中文 ValueError。"""
+    valid = [m["id"] for m in get_mode_options()] or list(MODE_IDS)
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError(f"mode 应为 'auto' 或调式 id；可选：{'、'.join(valid)}")
+    text = raw.strip()
+    try:
+        _, mode, _ = parse_key("C " + text)
+    except ValueError:
+        raise ValueError(f"未知的调式：{raw!r}；可选：{'、'.join(valid)}") from None
+    mode = {"ionian": "major", "aeolian": "minor"}.get(mode, mode)
+    if mode not in valid:
+        raise ValueError(f"未知的调式：{raw!r}；可选：{'、'.join(valid)}")
+    return mode
+
+
+def _resolve_key_mode(style: dict, request: dict) -> tuple[str, str, str]:
+    """解析 key / mode 两个参数，返回 (规范调性 'D dorian', 主音 'D', 调式 id)。
+
+    - key 可为 auto、裸主音（D / Db / F#）、或完整调性（'D dorian' / 'D 多利亚调式'）；
+    - mode 可为 auto 或调式 id（也接受常见别名，如 hijaz / 和声小调）；
+    - 只给主音时沿用曲风默认调式；只给调式时沿用曲风默认主音；都不给则完全沿用曲风默认。
+    """
+    style_key = style.get("default_key", "D major")
+    s_root_pc, s_mode, _ = parse_key(style_key)
+    root_pc = s_root_pc
+    key_mode: str | None = None
+    raw_key = request.get("key")
+    if not _is_auto(raw_key):
+        if not isinstance(raw_key, str):
+            raise ValueError("key 应为 'auto'、主音（如 'D'）或完整调性（如 'D dorian'）")
+        text = raw_key.strip()
+        if re.match(r"^[A-Ga-g][#b]?$", text):
+            tonic = _tonic_from_text(text)
+            if tonic is None:  # 理论上不会发生，兜底为友好错误
+                raise ValueError(f"未知的调/调号：{raw_key!r}；可用主音：{'、'.join(KEY_NAMES)}")
+            root_pc = NOTE_TO_PC[tonic]
+        else:
+            try:
+                root_pc, key_mode, _ = parse_key(text)
+            except ValueError:
+                raise ValueError(
+                    f"未知的调/调号：{raw_key!r}；可用主音：{'、'.join(KEY_NAMES)}，"
+                    "或完整调性（如 'D dorian'、'F# harmonic_minor'）"
+                ) from None
+    mode: str | None = None
+    raw_mode = request.get("mode")
+    if not _is_auto(raw_mode):
+        mode = _resolve_mode_id(raw_mode)
+    if mode is None:
+        mode = key_mode or s_mode
+    mode = {"ionian": "major", "aeolian": "minor"}.get(mode, mode)
+    tonic = pc_name(root_pc)
+    return f"{tonic} {mode}", tonic, mode
+
+
+def _resolve_meter(style: dict, request: dict) -> str:
+    """解析 meter 参数：auto → 曲风默认拍号；否则必须在该曲风 meters 列表内。"""
+    allowed = []
+    for item in style.get("meters") or [style.get("default_meter", "4/4")]:
+        try:
+            m = normalize_meter(item)
+        except Exception:  # noqa: BLE001
+            continue
+        if m not in allowed:
+            allowed.append(m)
+    default_meter = normalize_meter(style.get("default_meter", allowed[0] if allowed else "4/4"))
+    raw = request.get("meter")
+    if _is_auto(raw):
+        return default_meter
+    if not isinstance(raw, str):
+        raise ValueError("meter 应为 'auto' 或拍号（如 '4/4'、'3/4'、'6/8'）")
+    try:
+        meter = normalize_meter(raw.strip())
+    except Exception:  # noqa: BLE001
+        raise ValueError(
+            f"未知的拍号：{raw!r}；「{style['name']}」可用：{'、'.join(allowed)}"
+        ) from None
+    if meter not in allowed:
+        raise ValueError(f"「{style['name']}」不支持拍号 {meter}；可用：{'、'.join(allowed)}")
+    return meter
+
+
+def _resolve_emotion_arc(request: dict) -> dict:
+    """解析 emotion_arc 参数，返回 {"id", "name"}；auto → steady。非法值抛中文 ValueError。"""
+    arcs = get_emotion_arc_options()
+    if not arcs:
+        arcs = [{"id": "steady", "name": "平稳推进"}]
+    by_id = {a["id"]: a for a in arcs}
+    raw = request.get("emotion_arc")
+    if _is_auto(raw):
+        return {"id": "steady", "name": by_id.get("steady", {"name": "平稳推进"})["name"]}
+    if not isinstance(raw, str):
+        raise ValueError(f"emotion_arc 应为 'auto' 或情绪走向 id；可选：{'、'.join(by_id)}")
+    text = raw.strip()
+    if text in by_id:
+        return {"id": text, "name": by_id[text]["name"]}
+    for arc in arcs:
+        if text == arc.get("name"):
+            return {"id": arc["id"], "name": arc["name"]}
+    raise ValueError(
+        f"未知的情绪走向：{raw!r}；可选："
+        + "、".join(f"{a['id']}（{a['name']}）" for a in arcs)
+    )
+
+
+def apply_emotion_arc(energy_curve: dict, arc_id: str = "steady") -> dict:
+    """把曲风默认六段能量曲线按情绪走向调整；结果 clamp 到 0.25–1.0。"""
+    deltas = EMOTION_ARC_DELTAS.get(arc_id) or EMOTION_ARC_DELTAS["steady"]
+    out: dict[str, float] = {}
+    for sid in SECTION_ORDER:
+        base = float((energy_curve or {}).get(sid, 0.6))
+        out[sid] = round(float(_clamp(base + deltas.get(sid, 0.0), 0.25, 1.0)), 4)
+    return out
+
+
+def _adapt_rhythm(rhythm: list[float], old_total: float, new_total: float) -> list[float]:
+    """把一个 2 小节节奏型从 old_total 拍缩放到 new_total 拍（用于换拍号，如 4/4 → 3/4）。
+
+    起音位置按比例缩放后对齐到 0.5 拍网格并去重，最后补足到 new_total；结果全部为正时值。
+    """
+    old_total = float(old_total)
+    new_total = float(new_total)
+    if not rhythm or old_total <= 0 or abs(old_total - new_total) < 1e-9:
+        return [round(float(d), 6) for d in rhythm]
+    scale = new_total / old_total
+    t = 0.0
+    snapped: set[float] = {0.0}
+    for d in rhythm:
+        t += float(d)
+        pos = round(t * scale * 2.0) / 2.0
+        if 1e-6 < pos < new_total - 1e-6:
+            snapped.add(round(pos, 4))
+    onsets = sorted(snapped)
+    durs: list[float] = []
+    for i, on in enumerate(onsets):
+        nxt = onsets[i + 1] if i + 1 < len(onsets) else new_total
+        dur = round(nxt - on, 4)
+        if dur > 1e-6:
+            durs.append(dur)
+    if not durs:
+        durs = [round(new_total, 4)]
+    if abs(sum(durs) - new_total) > 1e-4:
+        durs[-1] = round(durs[-1] + (new_total - sum(durs)), 4)
+    return durs
+
+
+def _fit_contour(contour: list[int], length: int) -> list[int]:
+    """把旋律轮廓重采样到指定长度（保留首尾，首音保持 0）。"""
+    length = int(length)
+    if length <= 0:
+        return []
+    if not contour:
+        return [0] * length
+    if len(contour) == length:
+        return [int(x) for x in contour]
+    if length == 1:
+        return [0]
+    last = len(contour) - 1
+    out = [int(contour[int(round(i * last / (length - 1)))]) for i in range(length)]
+    out[0] = 0
+    return out
+
+
+def _style_for_meter(style: dict, meter: str, bpb: float) -> dict:
+    """返回适配目标拍号的曲风副本（节奏型/轮廓按拍号缩放；其它字段不变）。
+
+    默认拍号与目标一致时直接返回原对象（零开销，保证旧 8 风格默认不变）。
+    """
+    default_meter = style.get("default_meter", "4/4")
+    try:
+        old_bpb = meter_beats_per_bar(default_meter)
+    except ValueError:
+        old_bpb = bpb
+    if abs(old_bpb - bpb) < 1e-9:
+        return style
+    eff = copy.deepcopy(style)
+    music = eff.get("music") or {}
+    for key in ("motif_rhythm", "b_rhythm"):
+        rhythm = [float(d) for d in (music.get(key) or [])]
+        if not rhythm:
+            continue
+        adapted = _adapt_rhythm(rhythm, 2.0 * old_bpb, 2.0 * bpb)
+        music[key] = adapted
+        contour_key = "motif_contour" if key == "motif_rhythm" else "b_contour"
+        music[contour_key] = _fit_contour([int(x) for x in (music.get(contour_key) or [])], len(adapted))
+    eff["music"] = music
+    return eff
 
 
 # ---------------------------------------------------------------------------
@@ -570,6 +809,16 @@ def refresh_derived(project: dict) -> None:
     bpm = project.get("bpm")
     if isinstance(bpm, (int, float)) and not isinstance(bpm, bool) and bpm:
         project["duration_seconds"] = round(total * 60.0 / float(bpm), 2)
+    # v1.2 调性字段回填（旧工程没有 tonic/mode/key_display 时补上，不覆盖已有值）
+    if project.get("key"):
+        try:
+            root_pc, key_mode, _ = parse_key(project["key"])
+            key_mode = {"ionian": "major", "aeolian": "minor"}.get(key_mode, key_mode)
+            project.setdefault("tonic", pc_name(root_pc))
+            project.setdefault("mode", key_mode)
+            project.setdefault("key_display", key_display_cn(project["key"]))
+        except ValueError:
+            pass
     style = get_style((project.get("style") or {}).get("id"))
     if style is None:
         return
@@ -1128,11 +1377,15 @@ def _make_motif_dict(phrase_notes: list[dict], style: dict, seed: int) -> dict:
 
 
 def make_motif(style: dict, lead_inst: dict, base_seed: int, complexity: str, meter: str, bpb: float,
-               scale_set: set[int], contour_kind: str = "base") -> dict:
+               scale_set: set[int], contour_kind: str = "base",
+               chords: list[dict] | None = None) -> dict:
     """生成 2 小节动机（强拍全部对齐和弦音、调内、在主旋律乐器音域内）。
 
     `contour_kind` 可取 base / calm / answer / reverse：regenerate_all 用它换一个轮廓
     变体（避免「重生成整首」时动机几乎原样）；A 段 2 小节段重新生成时也用它。
+    `chords` 可传入 A 段前两小节的实际和弦（换调/换调式/换拍号后的 project 和弦）；
+    不传时退回曲风默认进行的前两个和弦。`style` 应是已按目标拍号适配过的曲风
+    （由 `_style_for_meter` 生成），保证动机节奏与拍号一致。
     """
     music = style["music"]
     prog_a = list(music["progression"]["A"])
@@ -1141,7 +1394,10 @@ def make_motif(style: dict, lead_inst: dict, base_seed: int, complexity: str, me
     contour = _variant_contour(contour, contour_kind)
     rng = random.Random(derive_seed(base_seed, "motif", complexity, lead_inst["id"]))
     contour = _jitter_contour(contour, rng)  # 让不同 seed 的动机确有不同（轮廓小变异）
-    chords = [_virtual_chord(prog_a[0], 0, bpb), _virtual_chord(prog_a[1 % len(prog_a)], 1, bpb)]
+    if chords and len(chords) >= 2:
+        chords = [dict(chords[0]), dict(chords[1])]
+    else:
+        chords = [_virtual_chord(prog_a[0], 0, bpb), _virtual_chord(prog_a[1 % len(prog_a)], 1, bpb)]
     mini_ctx = {"meter": meter, "bpb": bpb, "scale_pcs": scale_set, "chords_by_bar": {0: chords[0], 1: chords[1]}}
     phrase = _make_phrase(
         mini_ctx, 0.0, 2, rhythm, contour, _section_anchor(lead_inst, "A"), lead_inst, rng,
@@ -1196,13 +1452,15 @@ def _lead_main_notes(ctx: dict, sid: str, section: dict, lead_inst: dict, energy
     # 乐句规划：(起始小节偏移, 小节数, 变体)
     phrases: list[tuple[int, int, str]] = []
     if is_b:
-        phrases.append((0, 2, "base"))
+        # 重新生成 B 段时，第一句也换成应答轮廓（answer），保证 4 小节 B 段也有明显新旋律
+        phrases.append((0, 2, "answer" if response_shift else "base"))
         cycle = ["answer", "calm", "reverse"]
     elif sid == "A":
         phrases.append((0, 2, "motif"))
         cycle = ["answer", "calm", "reverse"]
     elif sid == "A2":
-        phrases.append((0, 2, "variation"))
+        # 重新生成 A′ 段时，第一句从「动机变奏（同轮廓）」换成倒影轮廓，变化更明显
+        phrases.append((0, 2, "reverse" if response_shift else "variation"))
         cycle = ["reverse", "answer", "calm"]
     else:  # A3：动机回归（与 A 用同一套应答句，保证回归时“似曾相识”）
         phrases.append((0, 2, "motif"))
@@ -1414,6 +1672,17 @@ BASS_PATTERNS: dict[str, list[tuple[float, float, int]]] = {
     "rock_eighths": [(0.0, 0.5, 0), (0.5, 0.5, 0), (1.0, 0.5, 0), (1.5, 0.5, 0), (2.0, 0.5, 0), (2.5, 0.5, 1), (3.0, 0.5, 0), (3.5, 0.5, 2)],
     "pop_syncopated": [(0.0, 1.0, 0), (1.5, 0.5, 0), (2.0, 1.0, 0), (3.0, 0.5, 1), (3.5, 0.5, 0)],
     "fusion_syncopated": [(0.0, 0.5, 0), (0.5, 0.5, 0), (1.5, 0.5, 0), (2.0, 0.5, 1), (2.5, 0.5, 0), (3.0, 0.5, 0), (3.5, 0.5, 2)],
+    # v1.2 新风格低音型（均为 4/4 一小节内）
+    "ballad_long": [(0.0, 2.0, 0), (2.0, 1.0, 1), (3.0, 1.0, 0)],
+    "lofi_root": [(0.0, 1.5, 0), (1.5, 0.5, 0), (2.0, 1.0, 0), (3.0, 1.0, 1)],
+    "synthwave_drive": [(0.0, 0.5, 0), (0.5, 0.5, 0), (1.0, 0.5, 0), (1.5, 0.5, 0), (2.0, 0.5, 0), (2.5, 0.5, 0), (3.0, 0.5, 0), (3.5, 0.5, 2)],
+    "britpop_root": [(0.0, 1.0, 0), (1.0, 1.0, 0), (2.0, 1.0, 0), (3.0, 1.0, 1)],
+    "postrock_long": [(0.0, 2.0, 0), (2.0, 2.0, 0)],
+    "rnb_sync": [(0.0, 1.0, 0), (1.5, 0.5, 0), (2.0, 1.25, 0), (3.5, 0.5, 1)],
+    "healing_long": [(0.0, 2.0, 0), (2.0, 2.0, 1)],
+    "epic_long": [(0.0, 2.0, 0), (2.0, 1.5, 1), (3.5, 0.5, 0)],
+    "guofeng_root": [(0.0, 1.5, 0), (1.5, 0.5, 1), (2.0, 1.0, 0), (3.0, 1.0, 0)],
+    "newfolk_bounce": [(0.0, 1.0, 0), (1.5, 0.5, 0), (2.0, 1.0, 0), (3.0, 1.0, 1)],
 }
 
 #: 打击乐型：每小节 (起音, GM 键位, 层级)；层级 0 永远响、1 在能量≥0.60 时加入、2 在能量≥0.82 时加入
@@ -1453,6 +1722,38 @@ PERC_PATTERNS: dict[str, list[tuple[float, int, int]]] = {
         (0.0, 36, 0), (1.0, 38, 0), (2.0, 36, 0), (3.0, 38, 0),
         (0.0, 42, 1), (0.5, 42, 1), (1.0, 42, 1), (1.5, 42, 1), (2.0, 42, 1), (2.5, 42, 1), (3.0, 42, 1), (3.5, 42, 1),
         (1.5, 36, 2), (2.5, 36, 2), (3.5, 38, 2), (2.0, 46, 2),
+    ],
+    # v1.2 新风格鼓型（4/4 一小节内；3/4 下会自然裁掉第 4 拍及以后的起音）
+    "ballad_beat": [
+        (0.0, 36, 0), (1.0, 38, 0), (2.0, 36, 0), (3.0, 38, 0),
+        (0.0, 42, 1), (0.5, 42, 1), (1.0, 42, 1), (1.5, 42, 1), (2.0, 42, 1), (2.5, 42, 1), (3.0, 42, 1), (3.5, 42, 1),
+        (2.5, 36, 2),
+    ],
+    "lofi_beat": [
+        (0.0, 36, 0), (2.5, 36, 0), (1.0, 38, 0), (3.0, 38, 0),
+        (0.0, 42, 1), (1.0, 42, 1), (2.0, 42, 1), (3.0, 42, 1),
+        (1.5, 42, 2), (3.5, 42, 2), (2.0, 36, 2),
+    ],
+    "synthwave_beat": [
+        (0.0, 36, 0), (1.0, 36, 0), (2.0, 36, 0), (3.0, 36, 0),
+        (1.0, 38, 0), (3.0, 38, 0),
+        (0.5, 42, 1), (1.5, 42, 1), (2.5, 42, 1), (3.5, 42, 1),
+        (1.5, 46, 2), (3.5, 46, 2),
+    ],
+    "britpop_beat": [
+        (0.0, 36, 0), (1.0, 38, 0), (2.0, 36, 0), (3.0, 38, 0),
+        (0.0, 42, 1), (0.5, 42, 1), (1.0, 42, 1), (1.5, 42, 1), (2.0, 42, 1), (2.5, 42, 1), (3.0, 42, 1), (3.5, 42, 1),
+        (2.5, 45, 2), (3.5, 38, 2),
+    ],
+    "rnb_beat": [
+        (0.0, 36, 0), (2.5, 36, 0), (1.0, 38, 0), (3.0, 38, 0),
+        (0.0, 42, 1), (0.5, 42, 1), (1.0, 42, 1), (1.5, 42, 1), (2.0, 42, 1), (2.5, 42, 1), (3.0, 42, 1), (3.5, 42, 1),
+        (1.0, 39, 2), (3.0, 39, 2), (3.5, 36, 2),
+    ],
+    "newfolk_beat": [
+        (0.0, 36, 0), (1.0, 38, 0), (2.0, 36, 0), (3.0, 38, 0),
+        (0.0, 42, 1), (0.5, 42, 1), (1.0, 42, 1), (1.5, 42, 1), (2.0, 42, 1), (2.5, 42, 1), (3.0, 42, 1), (3.5, 42, 1),
+        (2.5, 45, 2), (3.5, 38, 2),
     ],
 }
 
@@ -2006,13 +2307,27 @@ def build_context(project: dict) -> dict:
     instruments = get_instruments()
     meter = normalize_meter(project.get("meter", "4/4"))
     bpb = meter_beats_per_bar(meter)
+    effective_style = _style_for_meter(style, meter, bpb)
     form = [sec for sec in (project.get("form") or []) if isinstance(sec, dict)]
     chords_by_bar = {}
     for ch in project.get("chords") or []:
         if isinstance(ch, dict) and isinstance(ch.get("bar"), (int, float)):
             chords_by_bar[int(ch["bar"])] = ch
+    # 动机重写时使用「project 里 A 段前两小节的实际和弦」，这样换调/换调式/换拍号后
+    # 新动机的强拍仍对齐实际和弦、仍落在当前调内。
+    motif_chords = None
+    a_sec = next((sec for sec in form if sec.get("id") == "A"), None)
+    if a_sec is not None:
+        try:
+            a_start = int(a_sec.get("start_bar", 0))
+        except (TypeError, ValueError):
+            a_start = 0
+        c0 = chords_by_bar.get(a_start)
+        c1 = chords_by_bar.get(a_start + 1)
+        if c0 is not None and c1 is not None:
+            motif_chords = [c0, c1]
     return {
-        "style": style,
+        "style": effective_style,
         "instruments": instruments,
         "meter": meter,
         "bpb": bpb,
@@ -2020,6 +2335,7 @@ def build_context(project: dict) -> dict:
         "scale_pcs": _scale_pcs_from_project(project),
         "chords_by_bar": chords_by_bar,
         "motif": project.get("motif") or {},
+        "motif_chords": motif_chords,
         "complexity": project.get("complexity", "standard"),
         "section_seeds": dict(project.get("section_seeds") or {}),
         "base_seed": project.get("seed", 0),
@@ -2099,7 +2415,7 @@ def _ensure_draft_warnings(project: dict, lead_track: dict, lead_inst: dict, ctx
 # ---------------------------------------------------------------------------
 
 
-def _build_form(style: dict, plan: dict, bpb: float) -> list[dict]:
+def _build_form(style: dict, plan: dict, bpb: float, energy_curve: dict | None = None) -> list[dict]:
     m = int(plan["m"])
     b_bars = int(plan.get("b", m))
     a3_bars = int(plan.get("a3", m))
@@ -2113,7 +2429,7 @@ def _build_form(style: dict, plan: dict, bpb: float) -> list[dict]:
         ("A3", a3_bars, "A″ 段"),
         ("outro", outro_bars, "尾奏"),
     ]
-    curve = (style.get("music") or {}).get("energy_curve") or {}
+    curve = energy_curve if energy_curve is not None else ((style.get("music") or {}).get("energy_curve") or {})
     form: list[dict] = []
     start_bar = 0
     for sid, bars, display in layout:
@@ -2256,17 +2572,36 @@ def compose_song(request: dict) -> dict:
         draft = bool(raw_draft)
     draft_p = DRAFT_CHORD_PREFERENCE if draft else 1.0
 
-    # ---- 2. 拍号 / 调性 / 曲式 / 和弦 -------------------------------------
-    meter = normalize_meter(style.get("default_meter", "4/4"))
+    # ---- 2. 拍号 / 调性 / 调式 / 情绪走向 / 曲式 / 和弦 --------------------
+    meter = _resolve_meter(style, request)
     bpb = meter_beats_per_bar(meter)
-    key = style.get("default_key", "D major")
+    key, tonic, mode = _resolve_key_mode(style, request)
+    emotion_arc = _resolve_emotion_arc(request)
     scale_set = set(scale_pcs(key))
+
+    # 拍号与曲风默认不同时：把动机/乐句节奏型按拍号缩放（旧 8 风格默认拍号下不触发）
+    style_eff = _style_for_meter(style, meter, bpb)
+    # 目标调性/调式与曲风默认不同时：把和声进行按「级数」重映射到目标调式（默认下不触发，旧 8 风格和弦不变）
+    try:
+        default_root_pc, default_mode, _ = parse_key(style.get("default_key", "D major"))
+        default_mode = {"ionian": "major", "aeolian": "minor"}.get(default_mode, default_mode)
+        is_default_key = (pc_name(default_root_pc) == tonic and default_mode == mode)
+    except ValueError:
+        default_root_pc, default_mode, is_default_key = None, None, False
+    if not is_default_key:
+        prog = (style_eff.get("music") or {}).get("progression") or {}
+        if prog.get("A") and prog.get("B"):
+            style_eff["music"]["progression"] = {
+                "A": remap_progression_symbols(list(prog["A"]), style.get("default_key", "D major"), key),
+                "B": remap_progression_symbols(list(prog["B"]), style.get("default_key", "D major"), key),
+            }
 
     plan = _plan_form(style, target_duration, default_bpm, bpb, bpm_explicit, explicit_bpm)
     bpm = int(plan["bpm"])
-    form = _build_form(style, plan, bpb)
+    energy_curve = apply_emotion_arc((style.get("music") or {}).get("energy_curve") or {}, emotion_arc["id"])
+    form = _build_form(style_eff, plan, bpb, energy_curve=energy_curve)
     total_beats = round(sum(sec["duration_beats"] for sec in form), 6)
-    chords = _build_chords(style, form, bpb)
+    chords = _build_chords(style_eff, form, bpb)
 
     # ---- 3. 标题 / 编制 / 轨道规划 -----------------------------------------
     title_options = build_title_options(style, mood, seed, custom_title)
@@ -2304,12 +2639,19 @@ def compose_song(request: dict) -> dict:
             "name": style["name"],
             "name_en": style["name_en"],
             "tagline": style["tagline"],
+            "category": style.get("category", ""),
+            "family": style.get("family", style["id"]),
+            "cover_theme": style.get("cover_theme", style.get("family", style["id"])),
         },
         "mood": mood,
         "keywords": [],
         "bpm": bpm,
         "meter": meter,
         "key": key,
+        "tonic": tonic,
+        "mode": mode,
+        "key_display": key_display_cn(key),
+        "emotion_arc": {"id": emotion_arc["id"], "name": emotion_arc["name"]},
         "scale_notes": scale_notes(key),
         "target_duration": target_duration,
         "duration_seconds": 0.0,
@@ -2321,8 +2663,13 @@ def compose_song(request: dict) -> dict:
         "motif": {},
         "rhythm_pattern": {
             "name": (style.get("music") or {}).get("rhythm_name", "基础节奏"),
-            "description": (style.get("music") or {}).get("rhythm_description", ""),
-            "pattern": [f"{float(d):.1f}" for d in (style.get("music") or {}).get("motif_rhythm", [])],
+            "description": (
+                (style.get("music") or {}).get("rhythm_description", "")
+                if meter == normalize_meter(style.get("default_meter", "4/4"))
+                else f"按 {meter} 拍适配的节奏型（该曲风默认 {style.get('default_meter', '4/4')}）："
+                     + (style.get("music") or {}).get("rhythm_description", "")
+            ),
+            "pattern": [f"{float(d):.1f}" for d in (style_eff.get("music") or {}).get("motif_rhythm", [])],
         },
         "chords": chords,
         "tracks": tracks,
@@ -2338,7 +2685,7 @@ def compose_song(request: dict) -> dict:
     # ---- 4. 动机 → 各轨音符 ------------------------------------------------
     lead_inst = instruments_data[lead_id]
     ctx = {
-        "style": style,
+        "style": style_eff,
         "instruments": instruments_data,
         "meter": meter,
         "bpb": bpb,
@@ -2352,7 +2699,14 @@ def compose_song(request: dict) -> dict:
         "form": form,
         "section_by_id": {sec["id"]: sec for sec in form},
     }
-    motif = make_motif(style, lead_inst, seed, complexity, meter, bpb, scale_set)
+    a_sec = next((sec for sec in form if sec["id"] == "A"), None)
+    motif_chords = None
+    if a_sec is not None:
+        c0 = chords_by_bar_for_motif = {ch["bar"]: ch for ch in chords}
+        a_bar = int(a_sec["start_bar"])
+        if a_bar in chords_by_bar_for_motif and (a_bar + 1) in chords_by_bar_for_motif:
+            motif_chords = [chords_by_bar_for_motif[a_bar], chords_by_bar_for_motif[a_bar + 1]]
+    motif = make_motif(style_eff, lead_inst, seed, complexity, meter, bpb, scale_set, chords=motif_chords)
     project["motif"] = motif
     ctx["motif"] = motif
 
@@ -2381,6 +2735,6 @@ __all__ = [
     "make_motif", "make_track_spec", "plan_track_specs", "role_activity",
     "reassign_channels", "project_instruments", "rebuild_project_instruments",
     "build_title_options", "title_pool_for", "default_mood", "mood_keywords",
-    "resolve_section_id", "derive_seed",
+    "resolve_section_id", "derive_seed", "apply_emotion_arc", "EMOTION_ARC_DELTAS",
     "SECTION_ORDER", "SECTION_CN", "MAIN_SECTIONS", "SECTION_ALIASES", "DRAFT_CHORD_PREFERENCE",
 ]

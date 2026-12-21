@@ -26,6 +26,7 @@ import re
 import time
 
 from . import intent as intent_mod
+from . import song_options
 
 # ---------------------------------------------------------------------------
 # 常量：工具标签、开始话术、错误前缀
@@ -382,16 +383,28 @@ def project_brief(project: dict) -> dict:
                 "energy": round(_safe_float(sec.get("energy")), 2),
             }
         )
+    arc_raw = project.get("emotion_arc")
+    if isinstance(arc_raw, dict) and arc_raw.get("id"):
+        emotion_arc = {"id": str(arc_raw.get("id")), "name": str(arc_raw.get("name") or song_options.arc_name(str(arc_raw.get("id"))))}
+    elif isinstance(arc_raw, str) and arc_raw.strip():
+        emotion_arc = {"id": arc_raw.strip(), "name": song_options.arc_name(arc_raw.strip())}
+    else:
+        emotion_arc = {}
     return {
         "project_id": project.get("id"),
         "title": project.get("title") or "",
         "style_id": style.get("id") or "",
         "style_name": style.get("name") or "",
         "style_name_en": style.get("name_en") or "",
+        "style_category": style.get("category") or "",
         "mood": project.get("mood") or "",
         "bpm": _safe_int(project.get("bpm")),
         "meter": project.get("meter") or "",
         "key": project.get("key") or "",
+        "tonic": project.get("tonic") or "",
+        "mode": project.get("mode") or "",
+        "key_display": project.get("key_display") or "",
+        "emotion_arc": emotion_arc,
         "target_duration": _safe_int(project.get("target_duration")),
         "duration_seconds": round(_safe_float(project.get("duration_seconds")), 1),
         "complexity": project.get("complexity") or "standard",
@@ -432,10 +445,13 @@ def project_summary_text(project: dict) -> str:
     brief = project_brief(project)
     if not brief.get("project_id"):
         return "（当前没有工程）"
+    arc = brief.get("emotion_arc") or {}
+    key_text = brief["key"] + (f"（{brief['key_display']}）" if brief.get("key_display") and brief.get("key_display") != brief["key"] else "")
     lines = [
         f"工程 id：{brief['project_id']}",
         f"标题：《{brief['title']}》；曲风：{brief['style_name'] or brief['style_id']}（{brief['style_id']}）；情绪：{brief['mood']}",
-        f"BPM：{brief['bpm']}；拍号：{brief['meter']}；调性：{brief['key']}；约 {brief['duration_seconds']} 秒；{brief['bars']} 小节；复杂度：{brief['complexity']}",
+        f"BPM：{brief['bpm']}；拍号：{brief['meter']}；调性：{key_text}；约 {brief['duration_seconds']} 秒；{brief['bars']} 小节；复杂度：{brief['complexity']}",
+        f"情绪走向：{arc.get('name', '')}（{arc.get('id', '')}）" if arc else "情绪走向：平稳推进（steady）",
         "曲式：" + " → ".join(f"{s['name']}({s['id']}, {s['bars']}小节, 能量{s['energy']})" for s in brief["form"]),
         "配器：" + "、".join(f"{i['name']}({i['role']})" for i in brief["instruments"]),
         "轨道：" + "、".join(f"{t['name']}[{t['instrument_id']},{t['role']},{t['notes']}音]" for t in brief["tracks"]),
@@ -516,12 +532,28 @@ def tool_compose_song(ctx: ToolContext, args: dict) -> dict:
     seed = _as_int(args.get("seed"))
     if seed is not None:
         request["seed"] = seed
+    # v1.2 进阶设定：key（主音/完整调性）/ mode / meter / emotion_arc。
+    # 校验后透传给引擎；"auto"/None/"" 视为未指定；非法值返回中文错误让 LLM/规划器修正。
+    advanced, errors = song_options.normalize_advanced(args, style)
+    if errors:
+        raise ToolFailure("；".join(errors))
+    request.update(advanced)
     # 其它可选附带参数（比如界面传来的 mood_words 等）不透传，避免引擎校验报错。
 
     try:
         project = engine.compose_song(request)
     except ValueError as exc:
         raise ToolFailure(_friendly(exc, "作曲引擎没法按这些参数生成作品"))
+    except TypeError as exc:
+        # 引擎旧版本可能不认识新参数（正常情况下不会发生；按旧参数重试一次，保证服务可用）
+        if not advanced:
+            raise ToolFailure(_friendly(exc, "作曲引擎没法按这些参数生成作品"))
+        for key in advanced:
+            request.pop(key, None)
+        try:
+            project = engine.compose_song(request)
+        except ValueError as exc2:
+            raise ToolFailure(_friendly(exc2, "作曲引擎没法按这些参数生成作品"))
     if not isinstance(project, dict) or not project.get("tracks"):
         raise ToolFailure("作曲引擎没有返回有效工程，请检查乐风与乐器组合。")
     if not project.get("id"):
@@ -530,9 +562,12 @@ def tool_compose_song(ctx: ToolContext, args: dict) -> dict:
     ctx.project_id = project["id"]
     brief = project_brief(project)
     brief["project_id"] = project["id"]
+    key_text = brief.get("key_display") or brief.get("key") or ""
+    arc = brief.get("emotion_arc") or {}
+    arc_text = f" / 情绪走向「{arc.get('name')}」" if arc.get("id") and arc.get("id") != "steady" else ""
     summary = (
         f"初稿完成：《{brief['title']}》 / {brief['style_name']} / {brief['bpm']} BPM / {brief['meter']} / "
-        f"约 {brief['duration_seconds']} 秒 / {brief['bars']} 小节"
+        f"{key_text} / 约 {brief['duration_seconds']} 秒 / {brief['bars']} 小节{arc_text}"
     )
     return _ok(summary, brief)
 
@@ -960,6 +995,9 @@ def _brief_detail(name: str, result: dict) -> dict:
             "bpm": data.get("bpm"),
             "meter": data.get("meter"),
             "key": data.get("key"),
+            "key_display": data.get("key_display"),
+            "mode": data.get("mode"),
+            "emotion_arc": (data.get("emotion_arc") or {}).get("name"),
             "duration_seconds": data.get("duration_seconds"),
             "bars": data.get("bars"),
             "instruments": [i.get("name") for i in data.get("instruments", []) if isinstance(i, dict)],

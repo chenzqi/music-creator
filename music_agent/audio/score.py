@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from .state import write_text_atomic
+
 SECTION_NAMES = {
     "intro": "前奏", "A": "A 段", "A2": "A′ 段", "B": "B 段", "A3": "A″ 段", "outro": "尾奏",
 }
@@ -92,46 +94,126 @@ def _pc_of(name: str):
     return pc % 12
 
 
+# ---------------------------------------------------------------------------
+# v1.2 调式支持（major / minor / dorian / phrygian / lydian / mixolydian /
+# locrian / harmonic_minor / phrygian_dominant）
+# ---------------------------------------------------------------------------
+
+_MODE_TEXT_CN = {
+    "major": "大调", "minor": "小调", "dorian": "多利亚调式", "phrygian": "弗里吉亚调式",
+    "lydian": "利底亚调式", "mixolydian": "混合利底亚调式", "locrian": "洛克里亚调式",
+    "harmonic_minor": "和声小调", "phrygian_dominant": "弗里吉亚属",
+}
+_MODE_INTERVALS = {
+    "major": [0, 2, 4, 5, 7, 9, 11],
+    "minor": [0, 2, 3, 5, 7, 8, 10],
+    "dorian": [0, 2, 3, 5, 7, 9, 10],
+    "phrygian": [0, 1, 3, 5, 7, 8, 10],
+    "lydian": [0, 2, 4, 6, 7, 9, 11],
+    "mixolydian": [0, 2, 4, 5, 7, 9, 10],
+    "locrian": [0, 1, 3, 5, 6, 8, 10],
+    "harmonic_minor": [0, 2, 3, 5, 7, 8, 11],
+    "phrygian_dominant": [0, 1, 4, 5, 7, 8, 10],
+}
+_MODE_MOOD_CN = {
+    "major": "明亮、阳光、治愈、积极",
+    "minor": "忧伤、安静、低沉、温柔伤感",
+    "dorian": "温柔小调、带希望、民谣、治愈、空灵",
+    "phrygian": "异域、紧张、神秘、暗黑、中东感",
+    "lydian": "梦幻、漂浮、奇幻、空灵",
+    "mixolydian": "复古、松弛、慵懒、摇滚、乡村",
+    "locrian": "诡异、悬疑（极少用）",
+    "harmonic_minor": "戏剧、古典、异域",
+    "phrygian_dominant": "阿拉伯、埃及、西域、神秘",
+}
+_MODE_ALIASES = {
+    "major": "major", "maj": "major", "ionian": "major", "大调": "major",
+    "minor": "minor", "min": "minor", "aeolian": "minor", "小调": "minor",
+    "dorian": "dorian", "多利亚": "dorian", "多利亚调式": "dorian",
+    "phrygian": "phrygian", "弗里吉亚": "phrygian", "弗里吉亚调式": "phrygian",
+    "lydian": "lydian", "利底亚": "lydian", "利底亚调式": "lydian",
+    "mixolydian": "mixolydian", "混合利底亚": "mixolydian", "混合利底亚调式": "mixolydian",
+    "locrian": "locrian", "洛克里亚": "locrian", "洛克里亚调式": "locrian",
+    "harmonic_minor": "harmonic_minor", "harmonic minor": "harmonic_minor", "和声小调": "harmonic_minor",
+    "phrygian_dominant": "phrygian_dominant", "phrygian dominant": "phrygian_dominant",
+    "hijaz": "phrygian_dominant", "弗里吉亚属": "phrygian_dominant",
+}
+_MINORISH_MODES = ("minor", "harmonic_minor", "phrygian_dominant", "dorian", "phrygian", "locrian")
+
+
+def _mode_from_text(text: str) -> str:
+    """mode / key 后缀文本 → 调式 id；不认识返回空串。"""
+    t = re.sub(r"\s+", " ", str(text or "").strip().lower().replace("-", "_"))
+    if t in _MODE_ALIASES:
+        return _MODE_ALIASES[t]
+    t2 = t.replace(" ", "_")
+    if t2 in _MODE_ALIASES:
+        return _MODE_ALIASES[t2]
+    return ""
+
+
 def _parse_key(project: dict):
-    """解析 project.key -> (tonic_pc, is_minor) 或 None。"""
+    """解析 project.key / project.mode -> (tonic_pc, mode_id) 或 None。"""
     key = str(project.get("key") or "").strip()
-    if not key:
-        return None
     text = key.replace("♯", "#").replace("♭", "b")
+    mode_hint = str(project.get("mode") or "").strip().lower()
+    mode = _mode_from_text(mode_hint) if mode_hint and mode_hint != "auto" else ""
     m = re.match(r"^\s*([A-Ga-g])([#b]?)\s*(.*)$", text)
-    if not m:
-        return None
-    pc = _pc_of(m.group(1) + m.group(2))
+    pc = None
+    rest = ""
+    if m:
+        pc = _pc_of(m.group(1) + m.group(2))
+        rest = (m.group(3) or "").strip()
+    if not mode:
+        mode = _mode_from_text(rest)
     if pc is None:
         return None
-    rest = (m.group(3) or "").lower()
-    is_minor = any(tok in rest for tok in ("minor", "min", "小调", "m")) and "major" not in rest and "大调" not in rest
-    return pc, is_minor
+    if mode not in _MODE_INTERVALS:
+        mode = "major"
+    return pc, mode
+
+
+def _infer_mode(pcs: list) -> str:
+    """由音阶音级相对主音的间隔推断调式（scale_notes 在、但 key/mode 缺失时兜底）。"""
+    if not pcs:
+        return "major"
+    tonic = pcs[0]
+    intervals = [(pc - tonic) % 12 for pc in pcs]
+    for mode, pattern in _MODE_INTERVALS.items():
+        if intervals == pattern:
+            return mode
+    if len(intervals) >= 3:
+        return "minor" if intervals[2] == 3 else "major"
+    return "major"
 
 
 def scale_info(project: dict) -> dict:
-    """返回 {"scale_pcs": [...7 个], "scale_names": [...], "tonic_pc", "is_minor", "key_text", "tonic_ref_midi"}。"""
+    """调性与音阶信息（支持 v1.2 全部调式；1=主音规则对任何 7 声调式都成立）。
+
+    返回 {"scale_pcs", "scale_names", "tonic_pc", "is_minor", "mode", "mode_text",
+          "tonic_name", "key_text", "key_display", "key_label", "tonic_ref_midi",
+          "mode_mood", "full_label", "display_label"}。
+    """
     project = project if isinstance(project, dict) else {}
     raw = project.get("scale_notes")
     names = [str(x).strip() for x in raw] if isinstance(raw, list) else []
     names = [x for x in names if _pc_of(x) is not None]
     parsed = _parse_key(project)
-    if parsed is None:
-        if names:
+    if parsed is not None:
+        tonic_pc, mode = parsed
+        if len(names) == 7 and tonic_pc not in [(_pc_of(n) or 0) for n in names]:
+            # key 与 scale_notes 冲突（极少见）：以 scale_notes 的第一个音为主音，按音阶推断调式
             tonic_pc = _pc_of(names[0]) or 0
-            # 由音阶推断大小调：三度音是 4 还是 3 个半音
-            if len(names) >= 3:
-                third = (_pc_of(names[2]) or 0) - tonic_pc
-                is_minor = (third % 12) == 3
-            else:
-                is_minor = False
-        else:
-            tonic_pc, is_minor = 0, False
+            mode = _mode_from_text(str(project.get("mode") or "")) or _infer_mode([(_pc_of(n) or 0) for n in names])
+    elif names:
+        tonic_pc = _pc_of(names[0]) or 0
+        mode = _mode_from_text(str(project.get("mode") or "")) or _infer_mode([(_pc_of(n) or 0) for n in names])
     else:
-        tonic_pc, is_minor = parsed
+        tonic_pc, mode = 0, "major"
+    if mode not in _MODE_INTERVALS:
+        mode = "major"
     if len(names) != 7:
-        table = _MINOR_SCALES if is_minor else _MAJOR_SCALES
-        names = list(table.get(tonic_pc, table[0]))
+        names = [_NOTE_SHARP[(tonic_pc + off) % 12] for off in _MODE_INTERVALS[mode]]
     pcs = [(_pc_of(n) or 0) for n in names]
     # 保证以主音开始（若 scale_notes 顺序异常）
     if tonic_pc in pcs:
@@ -140,19 +222,28 @@ def scale_info(project: dict) -> dict:
         names = names[idx:] + names[:idx]
     else:
         pcs = [tonic_pc] + pcs[:6]
-        names = [note_name(60 + tonic_pc)[:-1]] + names[:6]
+        names = [_NOTE_SHARP[tonic_pc]] + names[:6]
+    if len(set(pcs)) != 7:
+        # scale_notes 不是合法 7 声：回退到调式标准音阶
+        pcs = [(tonic_pc + off) % 12 for off in _MODE_INTERVALS[mode]]
+        names = [_NOTE_SHARP[pc] for pc in pcs]
     tonic_ref = 60 + ((tonic_pc - 60) % 12)  # 无点 1 所在的 MIDI 音（C4..B4 之间）
-    mode_text = "小调" if is_minor else "大调"
-    key_label = f"1={note_name(tonic_ref)[:-1]}"
     tonic_name = note_name(tonic_ref)[:-1]
-    key_text_value = str(project.get("key") or f"{tonic_name} {mode_text}").strip()
+    mode_text = _MODE_TEXT_CN.get(mode, "大调")
+    is_minor = mode in _MINORISH_MODES
+    key_label = f"1={tonic_name}"
+    key_text_value = str(project.get("key") or f"{tonic_name} {mode}").strip()
+    key_display = str(project.get("key_display") or "").strip() or f"{tonic_name} {mode_text}"
+    if key_text_value and key_text_value != key_display:
+        display_label = f"{key_display}（{key_text_value}，{key_label}）"
+    else:
+        display_label = f"{key_display}（{key_label}）"
     return {
         "scale_pcs": pcs, "scale_names": names, "tonic_pc": tonic_pc, "is_minor": is_minor,
-        "key_text": key_text_value,
-        "tonic_ref_midi": tonic_ref, "key_label": key_label, "mode_text": mode_text,
-        "tonic_name": tonic_name,
-        "full_label": f"{tonic_name} {mode_text}（{key_label}）",
-        "display_label": f"{tonic_name} {mode_text}（{key_text_value}，{key_label}）",
+        "mode": mode, "mode_text": mode_text, "mode_mood": _MODE_MOOD_CN.get(mode, ""),
+        "key_text": key_text_value, "key_display": key_display,
+        "tonic_ref_midi": tonic_ref, "key_label": key_label, "tonic_name": tonic_name,
+        "full_label": f"{key_display}（{key_label}）", "display_label": display_label,
     }
 
 
@@ -235,13 +326,16 @@ def _section_label(section: dict) -> str:
 
 
 def _lead_track(project: dict):
+    """主旋律轨：只认 role=="lead"；没有 lead 时仅在轨道完全没标 role 的旧数据里兜底，
+    绝不把 accompaniment 变体里的 harmony 轨误当成主旋律。"""
     tracks = project.get("tracks") if isinstance(project.get("tracks"), list) else []
     tracks = [t for t in tracks if isinstance(t, dict)]
     for track in tracks:
         if str(track.get("role") or "").strip().lower() == "lead":
             return track
     for track in tracks:
-        if str(track.get("kind") or "melodic").strip().lower() != "percussion":
+        role = str(track.get("role") or "").strip().lower()
+        if role == "" and str(track.get("kind") or "melodic").strip().lower() != "percussion":
             return track
     return None
 
@@ -398,8 +492,8 @@ def _build_score(project: dict) -> str:
     bpm = _as_float(project.get("bpm"), 90.0)
     meter = str(project.get("meter") or "").strip()
     if not meter:
-        # 由 bpb 反推一个合理拍号
-        meter = "4/4" if abs(bpb - 4) < 0.01 else ("6/8" if abs(bpb - 3) < 0.01 else ("3/4" if abs(bpb - 3) < 0.01 else "4/4"))
+        # 由 bpb 反推一个合理拍号（缺 meter 时；3 拍默认按 6/8 处理——正常工程都会显式带 meter）
+        meter = "4/4" if abs(bpb - 4) < 0.01 else ("6/8" if abs(bpb - 3) < 0.01 else "4/4")
     total_beats = _as_float(project.get("total_beats"), 0.0)
     if total_beats <= 0:
         total_beats = sum(_as_float(s.get("duration_beats"), 0.0) for s in form)
@@ -443,7 +537,7 @@ def _build_score(project: dict) -> str:
     add(f"| 情绪 | {project.get('mood') or '—'} |")
     add(f"| 速度 | {bpm:g} BPM（每分钟 {bpm:g} 拍，一拍 = 一个四分音符） |")
     add(f"| 拍号 | {meter}（每小节 {fmt_beats(bpb)} 拍） |")
-    add(f"| 调号 | {info['tonic_name']} {info['mode_text']}（{key_text}，{info['key_label']}） |")
+    add(f"| 调号 | {info['display_label']} |")
     add(f"| 音阶 | {' '.join(info['scale_names'])} |")
     add(f"| 时长 / 曲式 | 约 {duration_s:.0f} 秒 · 共 {int(round(total_beats / bpb)) if bpb else 0} 小节 / {len(form)} 段 |")
     add(f"| 乐器 | {'、'.join(inst_names) if inst_names else '—'} |")
@@ -477,7 +571,14 @@ def _build_score(project: dict) -> str:
     add("## 三、简谱怎么读（30 秒上手）")
     add("")
     add(f"1. **调号 `{info['key_label']}`**：数字 `1` 就唱音名 **{note_name(info['tonic_ref_midi'])[:-1]}**（首调唱名 do），`2` 唱它上方第二个音级，依此类推。本谱音名对照见第四节。")
-    add(f"2. **拍号 {meter}**：以四分音符为一拍，每小节 {fmt_beats(bpb)} 拍。4/4 数“1、2、3、4”；6/8 通常按“1-2-3、2-2-3”两个大拍来律动，本文件仍然按四分音符拍来标拍数。")
+    meter_clean = meter.replace(" ", "")
+    if "3/4" in meter_clean or (abs(bpb - 3.0) < 0.01 and "4" in meter_clean):
+        beat_text = "3/4 数“1、2、3”，第 1 拍最重，像圆舞曲/华尔兹那样有摇摆感；本文件按四分音符拍来标拍数。"
+    elif "6/8" in meter_clean or abs(bpb - 3.0) < 0.01:
+        beat_text = "6/8 通常按“1-2-3、2-2-3”两个大拍来律动（每小节 6 个八分音符 = 3 拍），本文件仍然按四分音符拍来标拍数。"
+    else:
+        beat_text = "4/4 数“1、2、3、4”，第 1 拍最重、第 3 拍次重；本文件按四分音符拍来标拍数。"
+    add(f"2. **拍号 {meter}**：以四分音符为一拍，每小节 {fmt_beats(bpb)} 拍。{beat_text}")
     add(f"3. **速度 {bpm:g} BPM**：一分钟有 {bpm:g} 拍；一拍大约 {60.0 / bpm if bpm else 0:.2f} 秒。")
     add("4. **音区**：数字右上角加 `'` 表示高八度（`1'` 比 `1` 高一个八度），加两个 `''` 再高八度；加 `,` 表示低八度（`1,` 比 `1` 低一个八度）。没有符号就是中音区。")
     add("5. **时值（拍数）**：本文件在每个数字后面的括号里直接写拍数，例如 `5(1)` = 四分音符（1 拍）、`5(½)` = 八分音符（半拍）、`5(¼)` = 十六分音符、`5(2)` = 二分音符。括号里的数字就是“这个音要保持几拍”。")
@@ -488,6 +589,9 @@ def _build_score(project: dict) -> str:
     add("")
     add(f"**无点的 `1` 在本谱里是 {note_name(info['tonic_ref_midi'])}（MIDI {info['tonic_ref_midi']}）。** 在钢琴上找到这个音，右侧就是 2、3……，左侧就是低音。")
     add("")
+    if info["mode"] not in ("major", "minor"):
+        add(f"> **调式提示**：本曲用的是 **{info['key_display']}**（{info['key_text']}），不是普通大调或小调。它的音阶是 **{' '.join(info['scale_names'])}**，听感关键词：{info.get('mode_mood') or '—'}。简谱的 `1` 仍然代表主音 **{info['tonic_name']}**，`2`–`7` 按这条音阶往上排，所以某些音级（如 3、6、7 级）与常见大小调不一样；照着本谱唱/弹就是对的。")
+        add("")
 
     # ---- 音名对照 ----
     add(f"## 四、音名对照（{info['key_label']}）")
@@ -499,7 +603,8 @@ def _build_score(project: dict) -> str:
         ref = _degree_ref(scale_pcs, tonic_pc, i)
         add(f"| {i + 1} | {solfege[i]} | {note_name(ref)} | {jianpu_pitch(ref + 12, scale_pcs, tonic_pc)} = {note_name(ref + 12)} | {jianpu_pitch(ref - 12, scale_pcs, tonic_pc)} = {note_name(ref - 12)} |")
     add("")
-    add("> 上表的“高八度”写法就是数字后加 `'`，“低八度”写法是数字后加 `,`。比如在 1=D 时，`5'` 就是 A5，`5,` 就是 A3。")
+    ref5 = _degree_ref(scale_pcs, tonic_pc, 4)
+    add(f"> 上表的“高八度”写法就是数字后加 `'`，“低八度”写法是数字后加 `,`。比如在 {info['key_label']} 时，`5'` 就是 {note_name(ref5 + 12)}，`5,` 就是 {note_name(ref5 - 12)}。")
     add("")
 
     # ---- 主旋律简谱 ----
@@ -640,7 +745,7 @@ def _build_score(project: dict) -> str:
                 syms.append(str(c.get("symbol") or "—") if c else "—")
             add(f"- {_section_label(section)}：{' | '.join(syms)}")
         add("")
-        add("> **和弦标记怎么读**：`D` = D 大三和弦（D–F#–A）；`Bm` = B 小三和弦（B–D–F#）；`G`、`A` 同理；带有 `7` 的是七和弦（多一个七度音）；`sus4` 是把三度音换成四度音。伴奏乐器（竖琴/钢琴/吉他）一般把和弦音拆开依次弹（琶音），不一定同时按下去。")
+        add("> **和弦标记怎么读**：`D` = D 大三和弦（D–F#–A）；`Bm` = B 小三和弦（B–D–F#）；`dim` = 减三和弦（根音 + 小三度 + 减五度）；`aug` = 增三和弦；`G`、`A` 同理；带有 `7` 的是七和弦（多一个七度音）；`sus4` 是把三度音换成四度音。伴奏乐器（竖琴/钢琴/吉他）一般把和弦音拆开依次弹（琶音），不一定同时按下去。")
         add("> 主旋律在强拍上多落在对应小节的和弦音上，这样听起来稳定、不打架；经过音、弱拍音可以不在和弦里。")
     else:
         add("_本工程未提供和弦数据。_")
@@ -719,7 +824,7 @@ def write_score(project: dict, out_dir) -> str:
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
     path = out_path / "score.md"
-    path.write_text(_build_score(project), encoding="utf-8")
+    write_text_atomic(path, _build_score(project))
     return "score.md"
 
 

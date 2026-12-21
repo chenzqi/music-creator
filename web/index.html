@@ -8,6 +8,8 @@
   <title>谱梦师 MuseSmith · AI 编曲制作陪练</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231d3b2f'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23f3ecdf' stroke-opacity='.28' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23c05f38'/%3E%3Ccircle cx='32' cy='32' r='2.6' fill='%23f3ecdf'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/notation.css">
+  <link rel="stylesheet" href="/static/arrange.css">
 </head>
 <body data-view="studio">
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -47,6 +49,7 @@
         <a class="nav-link" href="#styles" data-view="styles"><span class="nav-idx">02</span>风格图鉴</a>
         <a class="nav-link" href="#learn" data-view="learn"><span class="nav-idx">03</span>音乐小课堂</a>
         <a class="nav-link" href="#works" data-view="works"><span class="nav-idx">04</span>作品集</a>
+        <a class="nav-link" href="#arrange" data-view="arrange"><span class="nav-idx">05</span>编曲台</a>
       </nav>
 
       <div class="masthead-tools">
@@ -75,7 +78,7 @@
           <div class="hero-copy">
             <p class="kicker"><span class="kicker-line" aria-hidden="true"></span>你的私人制作人，已就位</p>
             <h1 class="hero-title" id="heroTitle">把一句想法，<br><span class="hero-em">做成一首</span>属于你的歌。</h1>
-            <p class="hero-lede">不懂乐理也没关系。选一个曲风、写下一句心情，我来写歌、试听、检查、做封面，再手把手教你把草稿做成自己的版本。</p>
+            <p class="hero-lede">不懂乐理也没关系。选个曲风、写句心情，我来写歌、试听、检查、做封面；<br class="hero-br">再手把手教你把草稿做成自己的版本。</p>
             <div class="hero-cta">
               <button class="btn btn-primary btn-lg" id="heroStart" type="button">
                 开始创作
@@ -123,7 +126,7 @@
           <ol class="steps">
             <li>
               <span class="step-no">01</span>
-              <div><h2>选曲风与乐器</h2><p>八种曲风、二十多件乐器，点几下就搭好编制；不知道选什么，就从一个灵感开始。</p></div>
+              <div><h2>选曲风与乐器</h2><p>24 种风格（8 大类）、二十多件乐器，点几下就搭好编制；不知道选什么，就从一个灵感开始。</p></div>
             </li>
             <li>
               <span class="step-no">02</span>
@@ -171,8 +174,9 @@
           <div class="field-group">
             <div class="field-label-row">
               <span class="field-label" id="styleLabel">曲风</span>
-              <span class="field-hint" id="styleHint">8 种风格</span>
+              <span class="field-hint" id="styleHint">24 种风格 · 8 大类</span>
             </div>
+            <div class="cat-chips" id="categoryChips" role="group" aria-label="曲风类别"></div>
             <div class="style-grid" id="styleGrid" role="group" aria-labelledby="styleLabel"></div>
             <div class="style-note" id="styleNote" aria-live="polite"></div>
           </div>
@@ -209,6 +213,51 @@
               <label><input type="radio" name="complexity" value="standard" checked><span>标准<em>段落层次更完整</em></span></label>
             </div>
           </div>
+
+          <details class="advanced" id="advancedBox">
+            <summary class="advanced-summary">
+              <span class="adv-head"><span class="adv-title">进阶设定</span><span class="adv-sub">调式 · 调号 · BPM · 拍号 · 情绪走向</span></span>
+              <span class="adv-state" id="advSummaryBadge">AI 自动</span>
+              <svg class="adv-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+            </summary>
+            <div class="advanced-body">
+              <div class="adv-field">
+                <label class="adv-label" for="advMode">调式 <span>Mode</span></label>
+                <select class="select-input" id="advMode" name="advMode"></select>
+                <p class="adv-hint" id="advModeHint"></p>
+              </div>
+              <div class="adv-grid">
+                <div class="adv-field">
+                  <label class="adv-label" for="advKey">调号 · 主音 <span>Key</span></label>
+                  <select class="select-input" id="advKey" name="advKey"></select>
+                  <p class="adv-hint" id="advKeyHint">与调式一起组成最终调性</p>
+                </div>
+                <div class="adv-field">
+                  <label class="adv-label" for="advMeter">拍号 <span>Meter</span></label>
+                  <select class="select-input" id="advMeter" name="advMeter"></select>
+                  <p class="adv-hint" id="advMeterHint"></p>
+                </div>
+              </div>
+              <div class="adv-field">
+                <label class="adv-label" for="advArc">情绪走向 <span>Emotion arc</span></label>
+                <select class="select-input" id="advArc" name="advArc"></select>
+                <p class="adv-hint" id="advArcHint"></p>
+              </div>
+              <div class="adv-field">
+                <span class="adv-label" id="advBpmLabel">速度 <span>BPM</span></span>
+                <div class="seg seg-2 adv-bpm-toggle" id="bpmToggle" role="radiogroup" aria-labelledby="advBpmLabel">
+                  <label><input type="radio" name="bpmMode" value="auto" checked><span>自动<em>随曲风</em></span></label>
+                  <label><input type="radio" name="bpmMode" value="manual"><span>手动<em>50–180</em></span></label>
+                </div>
+                <div class="adv-bpm-row" id="bpmManualRow" hidden>
+                  <input type="range" id="bpmRange" class="bpm-range" min="50" max="180" step="1" value="96" aria-label="速度滑杆（50–180 BPM）">
+                  <div class="bpm-number-wrap"><input type="number" id="bpmNumber" class="text-input bpm-number" min="50" max="180" step="1" value="96" inputmode="numeric" aria-label="速度数值（50–180 BPM）"><span>BPM</span></div>
+                </div>
+                <p class="adv-hint" id="advBpmHint"></p>
+              </div>
+              <p class="adv-preview" id="advPreview" aria-live="polite"></p>
+            </div>
+          </details>
 
           <button class="btn btn-primary btn-generate" id="generateBtn" type="button">
             <span class="btn-spinner" aria-hidden="true"></span>
@@ -258,13 +307,13 @@
         <header class="view-head">
           <div>
             <p class="kicker"><span class="kicker-line" aria-hidden="true"></span>风格图鉴 <i>/</i> STYLE ATLAS</p>
-            <h1 class="view-title">八间曲风小屋</h1>
-            <p class="view-lede">从凯尔特的海岸到古埃及的沙丘，每间小屋都藏着一张色板、一段来历和一套写法。<br>挑一间喜欢的，把它变成你的下一首歌。</p>
+            <h1 class="view-title">二十四间曲风小屋</h1>
+            <p class="view-lede">从凯尔特的海岸到古埃及的沙丘，再到 Lofi 的房间与水墨的留白——8 大类、24 种曲风，每间小屋都藏着一张色板、一段来历和一套写法。<br>挑一间喜欢的，把它变成你的下一首歌。</p>
           </div>
-          <p class="view-aside"><strong>08</strong><span>种曲风<br>一张地图</span></p>
+          <p class="view-aside"><strong>24</strong><span>种曲风<br>8 大类</span></p>
         </header>
         <nav class="atlas-index" id="stylesIndex" aria-label="曲风快速跳转"></nav>
-        <div class="style-atlas" id="stylesList" aria-live="polite"></div>
+        <div class="style-atlas-host" id="stylesList" aria-live="polite"></div>
       </div>
     </section>
 
@@ -337,6 +386,11 @@
       </div>
     </section>
 
+    <!-- ================= 编曲台 ================= -->
+    <section class="view" id="view-arrange" aria-label="编曲台" hidden>
+      <div id="arrangeRoot"></div>
+    </section>
+
   </main>
 
   <footer class="site-footer">
@@ -357,6 +411,7 @@
           <a href="#styles">风格图鉴</a>
           <a href="#learn">音乐小课堂</a>
           <a href="#works">作品集</a>
+          <a href="#arrange">编曲台</a>
         </nav>
         <p class="footer-meta">MUSESMITH RECORDS <i>·</i> VOL. 01 <i>·</i> 课程作品</p>
       </div>
@@ -450,6 +505,8 @@
     <div class="noscript">谱梦师 MuseSmith 需要启用 JavaScript 才能使用。请在浏览器设置中开启后刷新页面。</div>
   </noscript>
 
+  <script src="/static/notation.js" defer></script>
+  <script src="/static/arrange.js" defer></script>
   <script src="/static/app.js" defer></script>
 </body>
 </html>

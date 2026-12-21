@@ -12,6 +12,8 @@ from music_agent.music import apply_revision, compose_song, fix_issues, validate
 from music_agent.music.theory import (
     NOTE_TO_PC,
     bar_index,
+    chord_name_cn,
+    chord_voicing,
     is_strong_beat,
     meter_beats_per_bar,
 )
@@ -19,6 +21,12 @@ from music_agent.knowledge import get_instruments
 
 
 def clean(style="celtic", **kw):
+    kw.setdefault("seed", 20261218)
+    kw.setdefault("draft", False)
+    return compose_song({"style_id": style, **kw})
+
+
+def compose(style="celtic", **kw):
     kw.setdefault("seed", 20261218)
     kw.setdefault("draft", False)
     return compose_song({"style_id": style, **kw})
@@ -505,6 +513,89 @@ class TestErrorsBeforeWarningsAndFix(ValidatorBase):
         fixed = fix_issues(p)
         self.assertEqual(validate(fixed), [])
         self.assertEqual(fixed["revision"]["count"], 0)
+
+
+class TestV12Validator(ValidatorBase):
+    """v1.2：3/4 强拍、新调式/重映射和弦、缺新字段的旧工程仍能校验。"""
+
+    def test_three_four_strong_beats_and_fix(self):
+        p = compose("pop_ballad", seed=20261218, draft=False, meter="3/4")
+        self.assertEqual(p["meter"], "3/4")
+        self.assertEqual(validate(p), [])
+        # 3/4 的强拍是每小节第 0、2 拍；把 A 段落在第 3 拍（offset 2.0）的主旋律音改成非和弦音
+        bpb = meter_beats_per_bar("3/4")
+        self.assertEqual(bpb, 3.0)
+        a_sec = next(s for s in p["form"] if s["id"] == "A")
+        note = next(n for n in lead_notes_in(p, "A") if abs((n["start"] - a_sec["start_beat"]) % bpb - 2.0) < 1e-6)
+        chords = {c["bar"]: c for c in p["chords"]}
+        scale = {NOTE_TO_PC[n] for n in p["scale_notes"]}
+        pcs = {x % 12 for x in chords[bar_index(note["start"], bpb)]["notes"]}
+        cands = [m for m in range(60, 86) if m % 12 in scale and m % 12 not in pcs]
+        note["pitch"] = min(cands, key=lambda m: abs(m - note["pitch"]))
+        issues = validate(p)
+        self.assertIn("strong_beat_non_chord", codes(issues))
+        hit = next(i for i in issues if i["code"] == "strong_beat_non_chord")
+        self.assertEqual(hit["section"], "A")
+        self.assertIn("强拍", hit["message"])
+        fixed = fix_issues(p)
+        self.assertEqual(validate(fixed), [])
+        self.assertEqual(fixed["meter"], "3/4")
+        self.assertEqual(validate(self.base), [], "3/4 的校验不应影响旧 4/4 项目")
+        # 同一位置的音如果落在非强拍（offset 1.0），不应报 strong_beat_non_chord
+        p2 = compose("pop_ballad", seed=20261218, draft=False, meter="3/4")
+        note2 = next(n for n in lead_notes_in(p2, "A") if abs((n["start"] - a_sec["start_beat"]) % bpb - 1.0) < 1e-6)
+        pcs2 = {x % 12 for x in chords[bar_index(note2["start"], bpb)]["notes"]}
+        cands2 = [m for m in range(60, 86) if m % 12 in scale and m % 12 not in pcs2]
+        note2["pitch"] = min(cands2, key=lambda m: abs(m - note2["pitch"]))
+        self.assertNotIn("strong_beat_non_chord", codes(validate(p2)),
+                         "3/4 的第 2 拍不是强拍，不应触发 strong_beat_non_chord")
+
+    def test_remapped_and_modal_chords_are_valid(self):
+        # 新调式下（含 dim/aug 重映射和弦）通过校验
+        p = compose("pop", seed=5, draft=False, mode="phrygian_dominant")
+        self.assertEqual(validate(p), [])
+        self.assertTrue(any(c["symbol"].endswith(("dim", "aug")) for c in p["chords"]),
+                        "A 弗里吉亚属应出现 dim/aug 重映射和弦")
+        # 把某个和弦改成调外和弦 → invalid_chords（A 弗里吉亚属音阶外的 F 大三）
+        p2 = copy.deepcopy(p)
+        p2["chords"][0]["symbol"] = "F"
+        p2["chords"][0]["name"] = chord_name_cn("F")
+        p2["chords"][0]["notes"] = chord_voicing("F")
+        self.assertIn("invalid_chords", codes(validate(p2)))
+        # 多利亚项目本身干净；把 D dorian 的 Dm 改成 D 大三和弦（含 F#，不在 D dorian 音阶）→ invalid_chords
+        q = compose("lofi", seed=3, draft=False)
+        self.assertEqual(q["key"], "D dorian")
+        self.assertEqual(validate(q), [])
+        q2 = copy.deepcopy(q)
+        chord = next(c for c in q2["chords"] if c["symbol"] == "Dm")
+        chord["symbol"] = "D"
+        chord["name"] = chord_name_cn("D")
+        chord["notes"] = chord_voicing("D")
+        self.assertIn("invalid_chords", codes(validate(q2)))
+
+    def test_old_project_without_v12_fields_still_validates(self):
+        p = copy.deepcopy(self.base)
+        for key in ("tonic", "mode", "key_display", "emotion_arc"):
+            p.pop(key, None)
+        for key in ("category", "family", "cover_theme"):
+            p["style"].pop(key, None)
+        self.assertEqual(validate(p), [], "v1.0 旧工程（无 v1.2 新字段）应仍能校验通过")
+        # 旧工程也能被 fix / revision 正常处理，并回填/保留调性信息
+        fixed = apply_revision(p, [{"type": "fix_issues"}])
+        self.assertEqual(validate(fixed), [])
+        q = apply_revision(p, [{"type": "set_mood", "value": "神秘"}])
+        self.assertEqual(validate(q), [])
+        self.assertEqual(q["key"], "D major")
+        self.assertEqual(q["tonic"], "D")
+        self.assertEqual(q["mode"], "major")
+
+    def test_meter_mismatch_reported(self):
+        # 把 3/4 工程标成 4/4：form / total_beats / duration_seconds 不一致 → invalid_form
+        p = compose("baroque", seed=2, draft=False, meter="3/4")
+        p["meter"] = "4/4"
+        issues = validate(p)
+        self.assertIn("invalid_form", codes(issues))
+        self.assertTrue(any(i["severity"] == "error" for i in issues if i["code"] == "invalid_form"))
 
 
 if __name__ == "__main__":

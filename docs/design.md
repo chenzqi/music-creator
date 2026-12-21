@@ -119,7 +119,8 @@ flowchart LR
 
 ### 5.1 数据：曲风卡 + 乐器表 + 词典
 
-- **8 个曲风**（数据驱动，见 `data/styles.json`）：凯尔特民谣、中世纪、巴洛克、古埃及风格（明确标注无录音留存、属复原想象）、歌剧、摇滚、流行、现代融合。每张卡包含：历史/听感/节奏/乐器/关键词/注意点/来源 + 作曲参数（BPM、拍号、调式、和弦进行、伴奏/打击/主奏风格、能量曲线）。
+- **24 个曲风 / 8 大类**（v1.2；数据驱动，见 `data/styles.json`）：流行（流行/抒情/治愈/复古）、电子（Lofi/Synthwave/氛围电子）、国风与融合（现代融合/古风/水墨空灵/新民乐）、世界民族（凯尔特/古埃及/和风/阿拉伯中东）、摇滚与独立（摇滚/英伦摇滚/后摇）、嘻哈 R&B（舒缓 R&B）、纯音乐与氛围（治愈钢琴/史诗管弦）、古典与戏剧（中世纪/巴洛克/歌剧）。每张卡包含：历史/听感/节奏/乐器/关键词/注意点/来源 + 作曲参数（BPM、拍号、调性、和弦进行、伴奏/打击/主奏风格、能量曲线）。古埃及明确标注无录音留存、属复原想象；和风/阿拉伯等标注为风格化模拟。
+- **9 种调式 + 12 个调 + 6 种情绪走向（v1.2）**：`data/options.json` 定义 major/minor/dorian/phrygian/lydian/mixolydian/locrian/harmonic_minor/phrygian_dominant 与 emotion_arcs；用户可显式选择；换调/调式时按音级重映射和弦（`theory.remap_progression_symbols`），默认请求保持旧风格原调；3/4 拍在 `pop_ballad`、`healing_piano`、`baroque` 可用。
 - **25 件乐器**（`data/instruments.json`）：中英文名、角色能力（lead/harmony/bass/rhythm）、音域、GM program、合成音色 id、描述。竖琴/钢琴等既可主奏也可和声；打击乐使用 GM 鼓键位。
 - **词典**（`data/lexicon.json`）：动机、乐句、节奏型、拍号、BPM、调式、和弦、曲式、配器/织体、音色、旋律、力度/能量、前奏/尾奏等通俗解释，以及一张"音乐地图"（西方古典 / 世界传统 / 流行根源 / 戏剧影像 / 融合）扩展知识面。
 
@@ -164,18 +165,20 @@ flowchart LR
 
 ## 7. 界面与交互设计
 
-- 四个主视图：**制作台**（创作设定 + Agent 事件流 + 作品卡 + 自然语言修改 + 知识问答）、**风格图鉴**（8 个曲风的完整知识卡）、**音乐小课堂**（术语 + 音乐地图）、**作品集**。
+- 五个主视图：**制作台**（类别→子风格、进阶设定、Agent 事件流、作品卡、自然语言修改、多版本、知识问答）、**编曲台**（v1.2：多轨时间线 + 分轨 WebAudio 试听/静音独奏音量 + 逐轨乐谱/写谱 + 保存重渲染）、**风格图鉴**（24 个曲风按 8 大类分组）、**音乐小课堂**（术语 + 音乐地图）、**作品集**。设置弹窗与旧功能保留。
 - 视觉：唱片封套/编辑排版感的音乐工作室——奶油纸底、墨绿/炭黑、陶土橙，标题衬线中文，曲风色板来自数据；不使用外部字体/图片/CDN，离线可用。
 - 反馈设计：每一次生成都在几十秒内给用户一首可试听的完整草稿 + 封面 + 标题 + 制作包，先给正反馈，再引导用户进入"自己动手做"的下一阶段；修改 chips 降低表达门槛。
 - 模式与设置：页头显示本地规划/大模型模式；设置弹窗支持预设与测试连接；Key 仅本机浏览器 localStorage。
 
 ## 8. 测试与评估
 
-- **自动测试**：标准库 `unittest` 共 334 项，本机 151.5s 全绿。覆盖音乐引擎（8 风格、不变量、确定性、draft→validate→fix→validate、全部修改动作、注入错误修复）、音频/MIDI/封面/简谱/指南/打包、本地规划器、中文 intent、LLM 客户端/工具循环/护栏/回退（本地 mock OpenAI 服务）、HTTP e2e（临时端口与临时 runtime）、防路径穿越等。
-- **端到端评估**（`scripts/evaluate.py`，对真实运行服务）：8 风格 60 秒生成 8/8 成功，平均 4.55s/首，渲染平均 2.69s（最慢 4.06s）；时长偏差平均 2.7%、最大 5.9%；初稿共修复 101 项校验问题，修复后均为 0；试听 WAV、文件、zip 全部有效；知识问答 3/3；修改 4/4 成功且局部性符合设计（B 段主旋律 84%–92% 音符变化、其他段已有轨不变）。详见 `docs/evaluation.md`。
-- **浏览器 E2E**（Playwright + Chromium）：1280/945/390 三种宽度下完整走通欢迎页、设置、生成、试听（真实播放）、4 个结果标签、zip 下载、修改、问制作人、图鉴、小课堂、作品集；无 console/page 错误、无横向溢出。截图见 `docs/screenshots/`。
+- **自动测试（v1.2）**：标准库 `unittest` 共 **435 项**，本机 288.3s 全绿：音乐 160 + 数据 30 + 音频 69 + Agent/意图/服务端/studio/variants 176；另有 Node 乐谱纯函数测试 45 项全绿。覆盖 24 风格、9 调式、3/4、情绪走向、变体、stems、24 风格封面/文档/MIDI、本地规划器与 LLM 工具循环（mock OpenAI）、studio/notes 校验与重渲染、variants/climax/stale/并发、防路径穿越等。v1.0 的 334 项测试为历史基线。
+- **端到端评估（v1.2）**（`scripts/evaluate_v12.py`，全新 runtime 的真实服务）：32/32 成功（16 新子风格 + 8 调式 + 3 个 3/4 + 5 条情绪走向）；平均 4.87s/首（3.08–8.71s）；30 秒目标下时长偏差平均 10.4%、最大 26.3%（≤28%）；32 首初稿共修复 157 项、修复后全部为 0；stems 3 轨有效、手写保存 200 且修订 +1；多版本 5/5 可用（climax 12.63s）；详细见 `docs/evaluation_v12.md`。
+- **端到端评估（v1.0 基线）**（`scripts/evaluate.py`）：8 风格 60 秒生成 8/8，平均 4.55s/首，渲染平均 2.69s；时长偏差平均 2.7%、最大 5.9%；修复 101 项；zip/知识/修改等见 `docs/evaluation.md`。
+- **浏览器 E2E**（Playwright + Chromium，2026-12-21 v1.2 + v1 全量）：1280/945/390 下走通类别→子风格、进阶设定（D dorian/3/4/100 BPM/情绪走向）、生成与 meta、多版本 5 版、编曲台分轨播放/静音/独奏/四视图/手写保存/返回刷新；同时回归欢迎页、设置、图鉴 24 卡、小课堂、作品集；无 console/page 错误、无横向溢出。截图见 `docs/screenshots/`。
+- **组件补充测试**：前端 jsdom 主流程 99 + 回退 23；编曲台 jsdom 187 + 真实后端 34；乐谱 74 个真实 SVG/108 组 key×mode 矩阵/300 个随机工程渲染零异常（开发期测试，不在 unittest 计数内）。
 - **人工体验检查**：封面与版式由人工目检；音频通过客观指标（峰值 0.9、RMS 0.131–0.170、时长精确、主旋律相对响度 1.52–1.61、8 风格频谱分档不同、能量曲线）校准。由于开发环境无法实际"听"音频，主观听感欢迎以 `examples/` 为准自行试听并在课程中说明这一限制。
-- 局限与后续：合成音频不是真人录音/采样音色库，听感是"编曲草稿"级别；曲风覆盖 8 个精编风格而非百科全量；大模型模式需要用户自备 API Key；封面为程序化设计而非图像模型；没有内置多轨 DAW。这些边界在产品中如实说明，并把"用户在自己的 DAW 中完成最终作品"作为设计的一部分，而不是缺陷。
+- 局限与后续：合成音频不是真人录音/采样音色库，听感是"编曲草稿"级别；曲风覆盖 24 个精编风格（8 类）而非百科全量；调式覆盖 9 种七声调式而非五声/都节/木卡姆等；大模型模式需要用户自备 API Key；封面为程序化设计而非图像模型；编曲台是轻量工作台而非完整 DAW。这些边界在产品中如实说明，并把"用户在自己的 DAW 中完成最终作品"作为设计的一部分，而不是缺陷。
 
 ## 9. 设计取舍记录（Q&A 备答辩）
 
@@ -184,3 +187,31 @@ flowchart LR
 - **为什么曲式固定六段？** 降低复杂度，方便局部修改与讲解；曲式本身是教学点。
 - **为什么有 draft 修复循环？** 让 Agent 的"检查结果并调整"真实发生且可复现，而不是每次一次通过、看不出 Agent 的必要性；修完的音乐质量更高。
 - **如何防止 LLM 乱编？** 工具是唯一执行通道；系统提示词禁止编造音符/文件；运行时校验交付结果并补齐缺失步骤；LLM 失败回退本地规划。
+
+## 10. v1.2 扩展设计（子风格 / 调式 / 多版本 / 编曲台 / 手写乐谱）
+
+> 详细接口与验收见 [`CONTRACT_V1_2.md`](CONTRACT_V1_2.md)；实测见 [`evaluation_v12.md`](evaluation_v12.md)。
+
+### 10.1 数据与作曲引擎扩展
+
+- **曲风**：`data/styles.json` 使用统一结构承载 24 个风格；新增 `category`（8 大类）、`family`（引擎/封面谱系）、`cover_theme`（封面主题）。`knowledge.py` 提供 `STYLE_ORDER`、`get_style_categories()`、`get_options()`；`data/options.json` 定义 12 调、9 调式、6 情绪走向。
+- **调式/调号**：`theory.SCALES` 新增 locrian / harmonic_minor / phrygian_dominant；`compose_song` 接受 `key`（主音/完整调性）、`mode`、`meter`、`emotion_arc`。当目标调性与风格默认不同时，以风格默认调的音阶把 `progression` 映射为级数，再在目标调式上构造调内三和弦（`remap_progression_symbols`）；匹配默认调时沿用原进行（保证旧行为不变）。`project` 新增 `tonic`、`mode`、`key_display`、`emotion_arc`，`style` 增加 `category/family/cover_theme`。
+- **拍号**：引擎把节奏细胞/伴奏/打击/曲式按 `bpb` 适配；3/4 支持已在 `pop_ballad`、`healing_piano`、`baroque` 验证；4/4、6/8 保持旧行为。
+- **情绪走向**：`emotion_arc` 对风格基础能量曲线做段落映射/缩放（`EMOTION_ARC_DELTAS`/`apply_emotion_arc`），`steady` 保持原曲线；能量进入 `form.energy`，驱动力度、密度、装饰音与音频。
+- **变体**：`music/variants.py: make_variant_project(project, kind)` 产出 `full/simple/accompaniment/no_drums` 派生工程（不落盘）：`simple` 同参数用 `complexity=simple` 重新作曲并修复，`accompaniment` 去掉 lead 轨，`no_drums` 去掉打击乐/定音鼓；不可用场景抛中文 ValueError。`climax` 由后端切 master 音频。
+
+### 10.2 分轨、编曲台与手写乐谱
+
+- **stems**：`audio.synth.render_stems(project, out_dir)` 与 `render_preview` 共用逐轨缓冲；每轨写 `stems/<track_id>.wav`，包含自动平衡/声像/混响发送/淡入淡出；全轨相加≈master（实测 RMS 比 0.998–1.000、相关 0.9995+）；60s 3–5 轨生成 2–6s，60s 歌曲首次开编曲台约几秒。
+- **后端**：`GET /api/projects/<id>/studio` 确保并返回 stems/ master_url/ files/ validation（`stems_state` 指纹缓存）；`POST /api/projects/<id>/studio/notes` 校验并写入手写 notes（pitch 在乐器音域内、不跨段、鼓轨拒绝、≤3000 音），记录 `manual_edit` 修订并重渲染 preview/stems/MIDI/score/guide/zip；不自动修复手写造成的音乐性 warning（返回 `validation` 供 UI 提示）；`POST/GET /api/projects/<id>/variants` 生成/读取多版本（`variants/index.json`，`project.updated_at` 变化后 stale）。每工程带互斥锁，文件服务继续防路径穿越/隐藏文件。
+- **前端组件**：`web/notation.js`（纯原生 JS + SVG，~3k 行）实现乐谱/写谱：五线谱（高/低音谱号、调内吸附、升降号、加线、和弦叠放、符干符尾）、六线谱（吉他/贝斯标准调弦品位映射与超音域提示）、简谱（1=主音、级数、八度、调外 #/b）、钢琴卷帘（拖动/改时值）、鼓谱；五线谱/六线谱/钢琴卷帘可点击写谱、删除/撤销/重做/下载 SVG；lead 轨有低风险自动避让（有空隙时缩短/挪到空隙，满段仍写入并提示），不修改 project、不调用后端、事件只绑在组件内。纯函数（58 项）由 `tests/notation_pure.test.cjs` 覆盖（45 项 Node 测试）。
+- **编曲台**：`web/arrange.js` 挂载后 GET /studio；渲染头部/meta、传输条、段落小节尺、多轨时间线（音符块/选中/静音独奏音量/播放头/seek）；并行 fetch + `decodeAudioData` 各轨 stems，`AudioBufferSourceNode` 同步起播，`GainNode` 实时响应 mute/solo/volume（solo 优先）；失败回退主试听 `<audio>`；下方挂 `MuseNotation`，草稿即时上时间线并标未保存；保存/放弃/切轨确认；保存成功后重载 stems/编辑器/校验并回调主应用刷新结果卡。
+- **主应用**：类别→子风格动态选择、进阶设定（调式/调号/BPM/拍号/情绪走向，auto 省略发送）、结果 meta 用 key_display/情绪走向、新「多版本」tab、导航「编曲台」与「打开编曲台」入口（进入 mount、离开 destroy、onProjectUpdated 刷新结果）；旧后端缺 options/24 风格时回退 v1 平面 8 风格。
+
+### 10.3 取舍与边界
+
+- **固定六段曲式与自由编排**：仍固定 `intro–A–A′–B–A″–outro`；多版本 `climax` 是音频切片，不是重新作曲；没有主歌/预副/副歌自由编曲。
+- **五声/都节/木卡姆**：没有实现为非七声调式（会破坏当前和弦/强拍校验模型）；和风用多利亚/小调色彩，阿拉伯用弗里吉亚属近似——文档与风格卡均如实标注。
+- **手写乐谱**：支持五线谱/六线谱/钢琴卷帘/简谱/鼓谱五视图；鼓轨只读；简谱只读（可切到可写视图）；满段写入可能触发 `monophonic_overlap` warning，界面解释"手写音符不会被自动修改"；保存为整曲重渲染（数秒）。不是完整记谱软件（无连音线/符杠/多行分页/多声部独立符干/跨段连音）。
+- **多版本**：`simple` 用 simple 复杂度重新作曲（不是原曲降轨）；`accompaniment` 去掉 lead 轨；`no_drums` 在无鼓风格不可用；版本不进入主 zip，单独下载。
+- **音频**：仍是合成编曲草稿；未实现 MP3/MV/真实人声/完整混音母带链。

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-from . import intent
+from . import intent, song_options
 from .tools import (
     ToolContext,
     ToolFailure,
@@ -95,6 +95,38 @@ def _result(runner: ToolRunner, project_id, message: str, **extra) -> dict:
 
 def _role_zh(role) -> str:
     return ROLE_ZH.get(str(role), str(role or "声部"))
+
+
+def _is_auto_value(value) -> bool:
+    """v1.2 进阶参数的“未指定”写法：None / "" / "auto" / "自动" 等。"""
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return value.strip().lower() in ("", "auto", "自动", "随曲风", "ai", "none", "null")
+    return False
+
+
+def _advance_summary(adv: dict, project: dict | None = None) -> str:
+    """把进阶设定（key/mode/meter/emotion_arc）拼成一句中文；优先用 project 里的最终值。"""
+    project = project if isinstance(project, dict) else {}
+    bits: list[str] = []
+    key_display = project.get("key_display") or ""
+    key = project.get("key") or ""
+    if key_display:
+        bits.append(f"调性 {key_display}" + (f"（{key}）" if key and key != key_display else ""))
+    elif key:
+        bits.append(f"调性 {key}")
+    meter = project.get("meter") or adv.get("meter") or ""
+    if meter:
+        bits.append(f"{meter} 拍")
+    arc = adv.get("emotion_arc")
+    if isinstance(project.get("emotion_arc"), dict) and project["emotion_arc"].get("name"):
+        arc = project["emotion_arc"].get("name")
+    elif arc:
+        arc = song_options.arc_name(arc)
+    if arc:
+        bits.append(f"情绪走向「{arc}」")
+    return "、".join(bits)
 
 
 def _display_name(name) -> str:
@@ -256,15 +288,39 @@ def _run_new_song(runner: ToolRunner, ctx: ToolContext, message: str, params: di
     title = parsed.get("title") or _as_str(params.get("title")) or None
     seed = _as_int(params.get("seed"))
 
+    # ---- v1.2 进阶设定：key / mode / meter / emotion_arc ----
+    # UI 的 params 为主；params 未指定（auto/空）时才采用消息里解析出的值。
+    # 非法值不传给引擎：给中文 warning 并回退到该风格默认（不崩）。
+    adv_raw: dict = {}
+    for field in ("key", "mode", "meter", "emotion_arc"):
+        pv = params.get(field)
+        if pv is not None and not _is_auto_value(pv):
+            adv_raw[field] = pv
+        elif parsed.get(field):
+            adv_raw[field] = parsed[field]
+    adv_clean, adv_errors = song_options.normalize_advanced(adv_raw, style)
+    for err in adv_errors:
+        warnings.append(f"{err.rstrip('。')}，已改用该风格默认。")
+
     # ---- 开场旁白 ----
     mood_text = mood or "风格默认情绪"
     complexity_text = "简单版" if complexity == "simple" else "标准版"
+    adv_bits: list[str] = []
+    if "key" in adv_clean:
+        adv_bits.append(f"主音 {adv_clean['key']}")
+    if "mode" in adv_clean:
+        adv_bits.append(f"调式「{song_options.mode_name(adv_clean['mode'])}」")
+    if "meter" in adv_clean:
+        adv_bits.append(f"{adv_clean['meter']} 拍")
+    if "emotion_arc" in adv_clean:
+        adv_bits.append(f"情绪走向「{song_options.arc_name(adv_clean['emotion_arc'])}」")
+    adv_text = ("；进阶设定：" + "、".join(adv_bits)) if adv_bits else ""
     runner.emit(
         {
             "type": "narration",
             "text": (
                 f"收到！这次做一首「{style_name}」：{mood_text}，约 {duration} 秒，{complexity_text}编配，"
-                f"乐器用 {_names_of(instruments, names)}。我先把动机和六段曲式写出来，再交给乐理校验挑毛病。"
+                f"乐器用 {_names_of(instruments, names)}{adv_text}。我先把动机和六段曲式写出来，再交给乐理校验挑毛病。"
             ),
         }
     )
@@ -286,6 +342,7 @@ def _run_new_song(runner: ToolRunner, ctx: ToolContext, message: str, params: di
         compose_args["title"] = title
     if seed is not None:
         compose_args["seed"] = seed
+    compose_args.update(adv_clean)
 
     res = runner.run("compose_song", compose_args)
     if not res.get("ok"):
@@ -296,12 +353,15 @@ def _run_new_song(runner: ToolRunner, ctx: ToolContext, message: str, params: di
     except Exception as exc:  # noqa: BLE001
         return _fail(runner, f"作品保存后读取失败：{type(exc).__name__}")
     brief = project_brief(project)
+    arc_brief = brief.get("emotion_arc") or {}
+    key_text = brief.get("key_display") or brief.get("key") or ""
+    arc_sentence = f"，情绪走向「{arc_brief.get('name')}」" if arc_brief.get("name") else ""
     runner.emit(
         {
             "type": "narration",
             "text": (
                 f"初稿出来了：《{brief['title']}》，{brief['bars']} 小节，{brief['bpm']} BPM，{brief['meter']}，"
-                f"{brief['key']}。接下来做乐理校验：强拍是否踩在和弦音上、音域和调内音是否合格。"
+                f"{key_text}{arc_sentence}。接下来做乐理校验：强拍是否踩在和弦音上、音域和调内音是否合格。"
             ),
         }
     )
@@ -1011,13 +1071,16 @@ def build_delivery_message(
     track_names = "、".join(_display_name(t.get("name")) for t in tracks)
     title = brief.get("title") or "未命名作品"
     examples = _examples_for_project(project, names)
+    key_text = brief.get("key_display") or brief.get("key") or ""
+    arc = brief.get("emotion_arc") or {}
+    arc_sentence = f"；情绪走向「{arc.get('name')}」" if arc.get("name") else ""
 
     if is_modify:
         head = f"调整完成！{summary or '已按你的要求更新谱面'}。"
         lines = [head]
         lines.append(
-            f"现在《{title}》是 {style_name}、{brief['bpm']} BPM、{brief['key']}、{brief['meter']}、约 "
-            f"{brief['duration_seconds']} 秒；情绪「{mood}」；配器：{inst_text or '（无）'}。"
+            f"现在《{title}》是 {style_name}、{brief['bpm']} BPM、{key_text}、{brief['meter']}、约 "
+            f"{brief['duration_seconds']} 秒；情绪「{mood}」{arc_sentence}；配器：{inst_text or '（无）'}。"
         )
         if b_energy is not None and a3_energy is not None:
             lines.append(f"整首能量起伏：{_form_chain(brief, with_energy=True)}。")
@@ -1045,8 +1108,8 @@ def build_delivery_message(
     lines.append(f"🎉 你的歌《{title}》做好了！")
     mood_phrase = f"「{mood}」的" if mood else ""
     lines.append(
-        f"这是一首{mood_phrase}{style_name}（{style_en}）：{brief['bpm']} BPM · {brief['key']} · {brief['meter']} · "
-        f"约 {brief['duration_seconds']} 秒（{brief['bars']} 小节）。"
+        f"这是一首{mood_phrase}{style_name}（{style_en}）：{brief['bpm']} BPM · {key_text} · {brief['meter']} · "
+        f"约 {brief['duration_seconds']} 秒（{brief['bars']} 小节）{arc_sentence}。"
         + (f"\n{style.get('tagline')}" if style.get("tagline") else "")
     )
 
@@ -1068,6 +1131,18 @@ def build_delivery_message(
     if b_energy is not None and a3_energy is not None:
         form_line += f"；B 段把能量推到 {b_energy}，A″ 段最饱满（{a3_energy}）"
     highlights.append(form_line)
+    # v1.2：进阶设定与风格默认不同时，明确告诉用户最终调性/拍号/情绪走向
+    default_key = str(style.get("default_key") or "")
+    default_meter = str(style.get("default_meter") or "")
+    custom_bits: list[str] = []
+    if default_key and brief.get("key") and brief["key"] != default_key:
+        custom_bits.append(f"调性 {key_text}（风格默认 {default_key}）")
+    if default_meter and brief.get("meter") and brief["meter"] != default_meter:
+        custom_bits.append(f"拍号 {brief['meter']}（风格默认 {default_meter}）")
+    if arc and arc.get("id") and arc["id"] != "steady":
+        custom_bits.append(f"情绪走向「{arc.get('name')}」")
+    if custom_bits:
+        highlights.append("• 进阶设定：" + "；".join(custom_bits) + "——旋律、和弦与各段能量曲线都按你的选择来写")
     highlights.append(
         f"• 配器：{inst_text or '（由引擎自动决定）'}，共 {len(tracks)} 条轨；每条轨都单独导出了 MIDI，方便你替换成真实乐器"
     )
@@ -1132,9 +1207,12 @@ def _build_revision_message(
         lines.append(
             f"标题从《{old_title}》换成了《{title}》，备选还有：{'、'.join('《' + t + '》' for t in (brief.get('title_options') or [])[:4])}。"
         )
+    key_text2 = brief.get("key_display") or brief.get("key") or ""
+    arc2 = brief.get("emotion_arc") or {}
+    arc_sentence2 = f"；情绪走向「{arc2.get('name')}」" if arc2.get("name") else ""
     lines.append(
-        f"现在《{title}》是 {style_name}、{brief['bpm']} BPM、{brief['key']}、{brief['meter']}、约 {brief['duration_seconds']} 秒；"
-        f"情绪「{brief['mood']}」；配器：{inst_text or '（无）'}。"
+        f"现在《{title}》是 {style_name}、{brief['bpm']} BPM、{key_text2}、{brief['meter']}、约 {brief['duration_seconds']} 秒；"
+        f"情绪「{brief['mood']}」{arc_sentence2}；配器：{inst_text or '（无）'}。"
     )
     if b_energy is not None and a3_energy is not None:
         lines.append(f"整首能量起伏：{_form_chain(brief, with_energy=True)}。")
@@ -1174,7 +1252,12 @@ def _is_greeting_message(message: str) -> bool:
 
 def _asks_style_list(message: str) -> bool:
     norm = message.lower()
-    if re.search(r"(哪些|哪几种|有什么|几个|多少种|列出|列表|所有|全部).{0,6}(曲风|风格)|(曲风|风格).{0,6}(有哪些|有什么|哪几种|列表|大全)|八种|8\s*种|风格图鉴|曲风图鉴", norm):
+    if re.search(
+        r"(哪些|哪几种|有什么|几个|多少种|列出|列表|所有|全部).{0,6}(曲风|风格)|"
+        r"(曲风|风格).{0,6}(有哪些|有什么|哪几种|列表|大全)|"
+        r"24\s*种|二十四|八种|8\s*种|风格图鉴|曲风图鉴",
+        norm,
+    ):
         return True
     return False
 
@@ -1191,6 +1274,8 @@ def _asks_instrument_list(message: str) -> bool:
 
 def _style_answer(card: dict) -> str:
     lines = [f"{card.get('icon', '')} {card.get('name', '')}（{card.get('name_en', '')}）".strip()]
+    if card.get("category"):
+        lines.append(f"所属类别：{card['category']}")
     if card.get("tagline"):
         lines.append(f"一句话：{card['tagline']}")
     if card.get("description"):
@@ -1296,15 +1381,40 @@ def _section_answer(project: dict | None, message: str) -> str:
 
 def _style_list_answer() -> str:
     knowledge = _knowledge()
-    cards = knowledge.get_styles() or []
-    lines = [f"MuseSmith 目前有 {len(cards)} 种曲风（在「风格图鉴」里可以看每种的完整知识卡）："]
-    for card in cards:
-        if isinstance(card, dict):
+    cards = [c for c in (knowledge.get_styles() or []) if isinstance(c, dict)]
+    by_id = {c.get("id"): c for c in cards}
+    categories = None
+    try:
+        fn = getattr(knowledge, "get_style_categories", None)
+        if callable(fn):
+            categories = fn()
+    except Exception:  # noqa: BLE001
+        categories = None
+    if isinstance(categories, list) and categories:
+        lines = [f"MuseSmith 目前有 {len(cards)} 种曲风、{len(categories)} 大类（在「风格图鉴」里可以看每种的完整知识卡）："]
+        for cat in categories:
+            if not isinstance(cat, dict):
+                continue
+            ids = [str(i) for i in (cat.get("style_ids") or []) if i in by_id]
+            if not ids:
+                continue
+            lines.append(f"【{cat.get('name', '')}】")
+            for sid in ids:
+                card = by_id[sid]
+                lines.append(
+                    f"• {card.get('icon', '')} {card.get('name', '')}（{card.get('name_en', '')}）— {card.get('tagline', '')}"
+                )
+    else:
+        lines = [f"MuseSmith 目前有 {len(cards)} 种曲风（在「风格图鉴」里可以看每种的完整知识卡）："]
+        for card in cards:
             lines.append(
                 f"• {card.get('icon', '')} {card.get('name', '')}（{card.get('name_en', '')}）— {card.get('tagline', '')}"
             )
-    first = cards[0].get("name") if cards and isinstance(cards[0], dict) else "凯尔特民谣"
-    lines.append(f"想试哪一种？在制作台选中它，或直接对我说「用{first}做一首 60 秒的歌」。")
+    first = cards[0].get("name") if cards else "凯尔特民谣"
+    lines.append(
+        f"想试哪一种？在制作台选中它，或直接对我说「用{first}做一首 60 秒的歌」；"
+        "还可以加进阶设定，比如「D 多利亚、3/4 拍、情绪走向安静→爆发」。"
+    )
     return "\n".join(lines)
 
 
@@ -1351,12 +1461,18 @@ def _project_facts(message: str, project: dict | None) -> str:
             + "、".join("《" + str(t) + "》" for t in (brief.get("title_options") or [])[:5])
             + "。想换的话可以说「换一个标题」或「标题改成《…》」。"
         )
+    key_text = brief.get("key_display") or brief.get("key") or ""
+    key_pair = f"{brief.get('key')}（{brief.get('key_display')}）" if brief.get("key_display") and brief.get("key_display") != brief.get("key") else str(brief.get("key") or "")
+    arc = brief.get("emotion_arc") or {}
+    arc_text = f"；情绪走向「{arc.get('name')}」" if arc.get("name") else ""
     if re.search(r"bpm|速度|多快|每分钟|节拍", norm):
-        lines.append(f"这首歌是 {brief.get('bpm')} BPM、{brief.get('meter')} 拍，{brief.get('key')}，全长约 {brief.get('duration_seconds')} 秒。")
+        lines.append(
+            f"这首歌是 {brief.get('bpm')} BPM、{brief.get('meter')} 拍，{key_text}，全长约 {brief.get('duration_seconds')} 秒{arc_text}。"
+        )
     if re.search(r"什么调|调性|调式|音阶|key", norm):
         scales = project.get("scale_notes") or []
         lines.append(
-            f"调性是 {brief.get('key')}，用到的音阶音：{'、'.join(str(s) for s in scales) or '（见谱面）'}。"
+            f"调性是 {key_pair}，用到的音阶音：{'、'.join(str(s) for s in scales) or '（见谱面）'}{arc_text}。"
         )
     if re.search(r"多长|时长|多少秒|几秒|几分钟|几分钟", norm):
         lines.append(

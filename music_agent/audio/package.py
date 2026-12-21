@@ -9,8 +9,8 @@ export_package(project, out_dir) -> {"zip": "package.zip", "files": [{"path", "l
 """
 from __future__ import annotations
 
+import io
 import json
-import os
 import zipfile
 from pathlib import Path
 
@@ -19,7 +19,7 @@ from . import guide as guide_mod
 from . import midi as midi_mod
 from . import score as score_mod
 from . import synth as synth_mod
-from .state import read_state, update_state
+from .state import read_state, update_state, write_bytes_atomic, write_text_atomic
 
 PACKAGE_VERSION = 1
 
@@ -252,15 +252,15 @@ def _ensure_tracks_clean(out_dir: Path, expected: list) -> None:
 
 
 def _write_zip(out_dir: Path, rel_paths: list) -> None:
-    zip_path = out_dir / "package.zip"
-    tmp_path = out_dir / "package.zip.tmp"
-    with zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+    """在内存里生成 zip，再用唯一临时名 + replace 重试落盘（Windows 句柄占用更稳）。"""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for rel in rel_paths:
             src = out_dir / rel
             if not src.is_file():
                 raise ValueError(f"打包失败：缺少文件 {rel}")
             zf.write(src, arcname=rel)
-    os.replace(tmp_path, zip_path)
+    write_bytes_atomic(out_dir / "package.zip", buf.getvalue())
 
 
 def export_package(project: dict, out_dir) -> dict:
@@ -295,10 +295,10 @@ def export_package(project: dict, out_dir) -> dict:
         state = read_state(out_path)
 
     # 5) 其他业务文件
-    (out_path / "project.json").write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_text_atomic(out_path / "project.json", json.dumps(project, ensure_ascii=False, indent=2))
     titles = _titles(project) or [title]
-    (out_path / "titles.txt").write_text("\n".join(titles) + "\n", encoding="utf-8")
-    (out_path / "suno_prompt.txt").write_text(_suno_text(project), encoding="utf-8")
+    write_text_atomic(out_path / "titles.txt", "\n".join(titles) + "\n")
+    write_text_atomic(out_path / "suno_prompt.txt", _suno_text(project))
 
     tracks = project.get("tracks") if isinstance(project.get("tracks"), list) else []
     tracks_info = []
@@ -328,7 +328,7 @@ def export_package(project: dict, out_dir) -> dict:
             duration_s = synth_mod.analyze_wav(preview_path)["duration"]
         except Exception:
             duration_s = 0.0
-    (out_path / "README.md").write_text(_readme_text(project, tracks_info, files, duration_s), encoding="utf-8")
+    write_text_atomic(out_path / "README.md", _readme_text(project, tracks_info, files, duration_s))
 
     # 6) 打包（不含 package.zip 自身 / 内部状态文件）
     rel_paths = [item["path"] for item in files]

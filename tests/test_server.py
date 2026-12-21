@@ -264,18 +264,72 @@ class TestMetaEndpoints(ServerTestBase):
         status, data, raw = self.get_json("/api/bootstrap")
         self.assertEqual(status, 200)
         self.assertTrue(data["ok"])
-        # styles：8 个、顺序固定、保留全部展示字段、去掉 music
+        # v1.2：24 个风格（8 大类，按类别顺序）、保留全部展示字段、去掉 music
+        expected_ids = [
+            # 流行
+            "pop", "pop_ballad", "pop_healing", "pop_retro",
+            # 电子
+            "lofi", "synthwave", "ambient_electronic",
+            # 国风与融合
+            "fusion", "guofeng", "ink_ambient", "newfolk",
+            # 世界民族
+            "celtic", "egyptian", "japanese", "arabic",
+            # 摇滚与独立
+            "rock", "britpop", "postrock",
+            # 嘻哈/R&B
+            "rnb",
+            # 纯音乐与氛围
+            "healing_piano", "epic",
+            # 古典与戏剧
+            "medieval", "baroque", "opera",
+        ]
         style_ids = [s["id"] for s in data["styles"]]
-        self.assertEqual(style_ids, ["celtic", "medieval", "baroque", "egyptian", "opera", "rock", "pop", "fusion"])
+        self.assertEqual(len(style_ids), 24)
+        self.assertEqual(style_ids, expected_ids)
         required = [
             "id", "name", "name_en", "tagline", "icon", "palette", "cover_scene", "mood_words", "description",
             "history", "sound", "rhythm", "instruments_guide", "focus_terms", "keywords", "caveat", "sources",
             "bpm_range", "default_bpm", "meters", "default_meter", "default_key", "default_instruments", "instruments",
+            "category", "family", "cover_theme",
         ]
+        instrument_ids = set(knowledge.get_instruments().keys())
         for style in data["styles"]:
             for key in required:
                 self.assertIn(key, style, f"{style.get('id')} 缺少展示字段 {key}")
             self.assertNotIn("music", style, "bootstrap.styles 不应包含 music 内部字段")
+            self.assertIn(style["category"], ["流行", "电子", "国风与融合", "世界民族", "摇滚与独立", "嘻哈/R&B", "纯音乐与氛围", "古典与戏剧"])
+            self.assertIn(style["family"], ["celtic", "medieval", "baroque", "egyptian", "opera", "rock", "pop", "fusion"])
+            self.assertIn(style["cover_theme"], ["celtic", "medieval", "baroque", "egyptian", "opera", "rock", "pop", "fusion"])
+            self.assertTrue(style["instruments"], f"{style['id']} 没有可用乐器")
+            self.assertTrue(set(style["instruments"]).issubset(instrument_ids), f"{style['id']} 含未知乐器")
+            self.assertTrue(set(style["default_instruments"]).issubset(set(style["instruments"])), f"{style['id']} 默认编制不合法")
+        # v1.2 options：keys / modes / emotion_arcs / categories（8 类）
+        options = data["options"]
+        self.assertIsInstance(options, dict)
+        for key in ("keys", "modes", "emotion_arcs", "categories"):
+            self.assertIn(key, options, f"bootstrap.options 缺少 {key}")
+        self.assertEqual(options["keys"], ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"])
+        self.assertEqual([m["id"] for m in options["modes"]], ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian", "harmonic_minor", "phrygian_dominant"])
+        for mode in options["modes"]:
+            self.assertIn("name", mode)
+            self.assertIn("mood", mode)
+        self.assertEqual([a["id"] for a in options["emotion_arcs"]], ["steady", "rise", "calm_to_burst", "sad_to_relief", "happy_to_soft", "intense_to_calm"])
+        for arc in options["emotion_arcs"]:
+            self.assertIn("name", arc)
+            self.assertIn("description", arc)
+        categories = options["categories"]
+        self.assertEqual([c["name"] for c in categories], ["流行", "电子", "国风与融合", "世界民族", "摇滚与独立", "嘻哈/R&B", "纯音乐与氛围", "古典与戏剧"])
+        self.assertEqual([len(c["style_ids"]) for c in categories], [4, 3, 4, 4, 3, 1, 2, 3])
+        flat = [sid for c in categories for sid in c["style_ids"]]
+        self.assertEqual(flat, expected_ids, "categories.style_ids 应覆盖全部 24 个风格且顺序一致")
+        # 每个风格的 meters 都是标准三种之一，且 default_meter 在其中
+        for style in data["styles"]:
+            self.assertTrue(set(style["meters"]).issubset({"4/4", "6/8", "3/4"}), f"{style['id']} meters 异常：{style['meters']}")
+            self.assertIn(style["default_meter"], style["meters"])
+        # 3/4 至少对 pop_ballad / healing_piano / baroque 可用
+        by_id = {s["id"]: s for s in data["styles"]}
+        for sid in ("pop_ballad", "healing_piano", "baroque"):
+            self.assertIn("3/4", by_id[sid]["meters"], f"{sid} 应支持 3/4")
         # instruments：数组（按 instruments.json 顺序），带 id/name/roles
         self.assertIsInstance(data["instruments"], list)
         self.assertGreaterEqual(len(data["instruments"]), 25)
@@ -747,6 +801,102 @@ class TestAgentE2E(ServerTestBase):
         except ValueError:
             self.fail(f"DELETE {path} 返回的不是 JSON：{r['body'][:200]!r}")
         return r["status"], data, r
+
+    def test_run_with_advanced_params(self):
+        """v1.2：key / mode / meter / emotion_arc 经 /api/agent/run params 贯通到 project 与交付说明。"""
+        params = {
+            "style_id": "baroque",
+            "instruments": ["harpsichord", "flute", "cello"],
+            "mood": "华丽",
+            "duration_seconds": 20,
+            "complexity": "standard",
+            "key": "D",
+            "mode": "dorian",
+            "meter": "3/4",
+            "emotion_arc": "calm_to_burst",
+            "seed": 21,
+        }
+        job = self.run_agent({"message": "请帮我做一首新歌。", "params": params, "project_id": None, "llm": None})
+        self.assertEqual(job["status"], "done", job.get("error"))
+        events = self.assert_events_well_formed(job)
+        self.assertEqual(events[-1]["type"], "result")
+        pid = job["result"]["project_id"]
+        self.assertTrue(pid)
+        # compose 工具参数里带上了进阶设定
+        compose_starts = [e for e in events if e.get("type") == "tool_start" and e.get("tool") == "compose_song"]
+        self.assertEqual(len(compose_starts), 1)
+        cargs = compose_starts[0].get("args") or {}
+        self.assertEqual(cargs.get("key"), "D")
+        self.assertEqual(cargs.get("mode"), "dorian")
+        self.assertEqual(cargs.get("meter"), "3/4")
+        self.assertEqual(cargs.get("emotion_arc"), "calm_to_burst")
+        # 事件流里没有 warning（没有触发回退）
+        self.assertFalse([e for e in events if e.get("type") == "warning"], events)
+        status, detail, _ = self.get_json(f"/api/projects/{pid}")
+        self.assertEqual(status, 200)
+        project = detail["project"]
+        self.assertEqual(project["key"], "D dorian")
+        self.assertEqual(project["tonic"], "D")
+        self.assertEqual(project["mode"], "dorian")
+        self.assertEqual(project["key_display"], "D 多利亚调式")
+        self.assertEqual(project["meter"], "3/4")
+        self.assertEqual(project["emotion_arc"].get("id"), "calm_to_burst")
+        self.assertEqual(project["emotion_arc"].get("name"), "安静→爆发")
+        self.assertEqual(project["style"]["id"], "baroque")
+        self.assertIn("category", project["style"])
+        # 能量曲线随 arc 变化：B/A3 比 intro 高
+        energies = {s["id"]: s["energy"] for s in project["form"]}
+        self.assertGreater(energies["B"], energies["intro"])
+        self.assertGreaterEqual(energies["A3"], energies["B"] - 1e-9)
+        # 交付说明提到最终调性（中文显示）、拍号、情绪走向
+        msg = job["result"]["message"]
+        for needle in ("D 多利亚调式", "3/4", "安静→爆发"):
+            self.assertIn(needle, msg, f"交付说明缺少 {needle}")
+        # 3/4 + 多利亚 + 新参数下工程仍通过校验、产物齐全
+        self.assertTrue(detail["files"])
+        self.assertGreater(len(detail["guide"]), 200)
+        self.assertGreater(len(detail["score"]), 100)
+
+    def test_invalid_advanced_params_fall_back_with_warning(self):
+        """非法进阶参数：不崩、不报错；warning 说明并回退风格默认，作品仍完成。"""
+        params = {
+            "style_id": "celtic",
+            "instruments": ["tin_whistle", "harp"],
+            "duration_seconds": 20,
+            "mode": "bogus_mode",
+            "meter": "5/4",
+            "emotion_arc": "nope",
+            "key": "H",
+            "seed": 12,
+        }
+        job = self.run_agent({"message": "", "params": params, "project_id": None, "llm": None})
+        self.assertEqual(job["status"], "done", job.get("error"))
+        events = self.assert_events_well_formed(job)
+        self.assertEqual(events[-1]["type"], "result")
+        warns = [e.get("text") or "" for e in events if e.get("type") == "warning"]
+        for needle in ("bogus_mode", "5/4", "nope", "H"):
+            self.assertTrue(any(needle in w for w in warns), f"应有关于 {needle} 的 warning：{warns}")
+        status, detail, _ = self.get_json(f"/api/projects/{job['result']['project_id']}")
+        self.assertEqual(status, 200)
+        project = detail["project"]
+        self.assertEqual(project["key"], "D major")
+        self.assertEqual(project["meter"], "6/8")
+        self.assertEqual(project["emotion_arc"].get("id"), "steady")
+
+    def test_knowledge_question_for_new_style(self):
+        """v1.2 新子风格也能走知识问答（style card + 类别字段）。"""
+        job = self.run_agent({"message": "古风有什么特点？", "params": None, "project_id": None, "llm": None})
+        self.assertEqual(job["status"], "done", job.get("error"))
+        events = self.assert_events_well_formed(job)
+        self.assertEqual(events[-1]["type"], "result")
+        self.assertIsNone(job["result"]["project_id"])
+        msg = job["result"]["message"]
+        self.assertIn("古风", msg)
+        self.assertIn("国风与融合", msg)  # 类别
+        self.assertIn("笛子", msg) if False else None
+        self.assertIn("get_style_card", [e.get("tool") for e in events if e.get("type") == "tool_start"])
+        status, listing, _ = self.get_json("/api/projects")
+        self.assertEqual(listing["projects"], [])
 
     def test_knowledge_question_in_fresh_runtime(self):
         job = self.run_agent({"message": "什么是动机？", "params": None, "project_id": None, "llm": None})

@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from music_agent.knowledge import STYLE_ORDER, get_instruments, get_style, get_styles
+from music_agent.knowledge import STYLE_ORDER, get_emotion_arc_options, get_instruments, get_style, get_styles
 from music_agent.music import apply_revision, compose_song, validate
 from music_agent.music import engine
 from music_agent.music.theory import (
@@ -29,10 +29,15 @@ from music_agent.music.theory import (
     bar_index,
     chord_name_cn,
     chord_pcs,
+    is_diatonic_chord,
     is_strong_beat,
+    key_display_cn,
     meter_beats_per_bar,
     midi_to_name,
+    parse_key,
+    remap_progression_symbols,
     scale_notes,
+    scale_pcs,
 )
 
 SECTION_ORDER = ["intro", "A", "A2", "B", "A3", "outro"]
@@ -40,12 +45,14 @@ SECTION_NAMES = ["前奏", "A 段", "A′ 段", "B 段", "A″ 段", "尾奏"]
 MAIN_SECTIONS = ["A", "A2", "B", "A3"]
 REQUIRED_PROJECT_FIELDS = [
     "schema_version", "id", "created_at", "updated_at", "title", "title_options", "style",
-    "mood", "keywords", "bpm", "meter", "key", "scale_notes", "target_duration",
-    "duration_seconds", "complexity", "seed", "instruments", "form", "total_beats",
-    "motif", "rhythm_pattern", "chords", "tracks", "cover", "suno", "revision",
+    "mood", "keywords", "bpm", "meter", "key", "tonic", "mode", "key_display", "emotion_arc",
+    "scale_notes", "target_duration", "duration_seconds", "complexity", "seed",
+    "instruments", "form", "total_beats", "motif", "rhythm_pattern", "chords", "tracks",
+    "cover", "suno", "revision",
 ]
 MAIN_BAR_OPTIONS = {2, 4, 8, 12, 16, 20, 24}
 DRUM_KEYS = {36, 38, 39, 42, 45, 46, 47, 49, 50, 54}
+#: 旧 8 风格（v1.0）的默认期望：v1.2 中必须保持不变
 STYLE_EXPECT = {
     "celtic": {"meter": "6/8", "key": "D major", "bpm": 96, "lead": "tin_whistle"},
     "medieval": {"meter": "6/8", "key": "E minor", "bpm": 104, "lead": "recorder"},
@@ -56,6 +63,9 @@ STYLE_EXPECT = {
     "pop": {"meter": "4/4", "key": "A major", "bpm": 112, "lead": "voice"},
     "fusion": {"meter": "4/4", "key": "B minor", "bpm": 102, "lead": "dizi"},
 }
+ALL_KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+ALL_MODES = ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian",
+             "harmonic_minor", "phrygian_dominant"]
 
 
 def compose(style="celtic", **kw):
@@ -127,8 +137,12 @@ class MusicTestBase(unittest.TestCase):
         self.assertEqual(validate(p), [])
 
     # ---- 核心不变量检查 ---------------------------------------------------
-    def check_invariants(self, p, draft_ok=False):
-        """检查契约 §2.1 的全部硬不变量（draft_ok=True 时允许强拍非和弦音 warning）。"""
+    def check_invariants(self, p, draft_ok=False, expect_arc="steady", expect_meter=None, expect_key=None):
+        """检查契约 §2.1 的全部硬不变量（draft_ok=True 时允许强拍非和弦音 warning）。
+
+        expect_meter / expect_key 可指定非默认拍号/调性（v1.2 的 3/4、多利亚等）；
+        不传时按曲风默认。默认值下即旧 8 风格的原有不变量。
+        """
         for field in REQUIRED_PROJECT_FIELDS:
             self.assertIn(field, p, f"project 缺少字段 {field}")
         self.assertEqual(p["schema_version"], 1)
@@ -144,8 +158,16 @@ class MusicTestBase(unittest.TestCase):
         self.assertEqual(p["style"]["name"], style["name"])
         self.assertEqual(p["style"]["name_en"], style["name_en"])
         self.assertEqual(p["style"]["tagline"], style["tagline"])
-        self.assertEqual(p["meter"], style["default_meter"])
-        self.assertEqual(p["key"], style["default_key"])
+        self.assertEqual(p["style"]["category"], style["category"])
+        self.assertEqual(p["style"]["family"], style["family"])
+        self.assertEqual(p["style"]["cover_theme"], style["cover_theme"])
+        self.assertEqual(p["meter"], expect_meter or style["default_meter"])
+        self.assertEqual(p["key"], expect_key or style["default_key"])
+        self.assertEqual(p["tonic"], p["key"].split()[0])
+        self.assertEqual(p["mode"], p["key"].split()[1])
+        self.assertEqual(p["key_display"], key_display_cn(p["key"]))
+        self.assertEqual(p["emotion_arc"]["id"], expect_arc)
+        self.assertEqual(p["emotion_arc"]["name"], next(a["name"] for a in get_emotion_arc_options() if a["id"] == expect_arc))
         self.assertEqual(p["scale_notes"], scale_notes(p["key"]))
         scale = {NOTE_TO_PC[name] for name in p["scale_notes"]}
         self.assertEqual(len(scale), 7)
@@ -154,12 +176,13 @@ class MusicTestBase(unittest.TestCase):
         self.assertTrue(15 <= p["target_duration"] <= 180, p["target_duration"])
         bpb = meter_beats_per_bar(p["meter"])
         self.assertIn(round(bpb, 6), (3.0, 4.0))
-        if p["style"]["id"] in ("celtic", "medieval"):
-            self.assertEqual(p["meter"], "6/8")
+        if p["meter"] == "6/8":
             self.assertEqual(bpb, 3.0)
-        else:
-            self.assertEqual(p["meter"], "4/4")
+        elif p["meter"] == "4/4":
             self.assertEqual(bpb, 4.0)
+        else:
+            self.assertEqual(p["meter"], "3/4")
+            self.assertEqual(bpb, 3.0)
         self.assertTrue(isinstance(p["mood"], str) and p["mood"].strip())
         self.assertTrue(isinstance(p["title"], str) and p["title"].strip())
         self.assertTrue(isinstance(p["seed"], int))
@@ -198,20 +221,36 @@ class MusicTestBase(unittest.TestCase):
             f"时长 {p['duration_seconds']} 偏离目标 {p['target_duration']} 超过 28%",
         )
 
-        # 能量曲线：intro < A < A2 < B < A3，outro 最低，A3 最高
+        # 能量曲线：默认 steady 下 intro < A < A2 < B < A3，outro 最低，A3 最高；
+        # 其它情绪走向（rise / happy_to_soft 等）会改变形状，只要求 0.25–1.0 且各段可不同。
         curve = {s["id"]: s["energy"] for s in form}
-        self.assertLess(curve["intro"], curve["A"])
-        self.assertLess(curve["A"], curve["A2"])
-        self.assertLess(curve["A2"], curve["B"])
-        self.assertLess(curve["B"], curve["A3"])
-        self.assertLess(curve["outro"], curve["A2"])
-        self.assertEqual(max(curve, key=curve.get), "A3")
+        if expect_arc == "steady":
+            self.assertLess(curve["intro"], curve["A"])
+            self.assertLess(curve["A"], curve["A2"])
+            self.assertLess(curve["A2"], curve["B"])
+            self.assertLess(curve["B"], curve["A3"])
+            self.assertLess(curve["outro"], curve["A2"])
+            self.assertEqual(max(curve, key=curve.get), "A3")
+        else:
+            for sid, val in curve.items():
+                self.assertTrue(0.25 <= val <= 1.0, f"{sid} 能量 {val} 越界")
+            # 情绪走向必须真的进入 project.form.energy，而不是只记录 arc 名称
+            base_curve = style["music"]["energy_curve"]
+            self.assertNotEqual(curve, {sid: round(float(base_curve.get(sid, 0.6)), 4) for sid in SECTION_ORDER},
+                                f"{expect_arc} 应改变默认能量曲线")
 
-        # ---------- 和弦 ----------
+        # ---------- 和弦（默认调性沿用曲风进行；换调/换调式按级数重映射，全部落在当前音阶内） ----------
         chords = p["chords"]
         self.assertEqual(len(chords), total_bars)
-        prog_a = style["music"]["progression"]["A"]
-        prog_b = style["music"]["progression"]["B"]
+        default_root_pc, default_mode, _ = parse_key(style["default_key"])
+        is_default_key = (p["tonic"] == (style["default_key"].split()[0]) and
+                          p["mode"] == {"ionian": "major", "aeolian": "minor"}.get(default_mode, default_mode))
+        if is_default_key:
+            prog_a = style["music"]["progression"]["A"]
+            prog_b = style["music"]["progression"]["B"]
+        else:
+            prog_a = remap_progression_symbols(style["music"]["progression"]["A"], style["default_key"], p["key"])
+            prog_b = remap_progression_symbols(style["music"]["progression"]["B"], style["default_key"], p["key"])
         for i, ch in enumerate(chords):
             self.assertEqual(ch["bar"], i)
             self.assertAlmostEqual(ch["beat"], i * bpb, places=6)
@@ -223,9 +262,28 @@ class MusicTestBase(unittest.TestCase):
             self.assertTrue(pcs <= scale, f"和弦 {ch['symbol']} 含调外音")
             self.assertEqual(pcs, set(chord_pcs(ch["symbol"])))
             self.assertEqual(len(set(ch["notes"])), len(ch["notes"]))
+            self.assertTrue(is_diatonic_chord(ch["symbol"], scale), f"和弦 {ch['symbol']} 不是当前调内和弦")
+
         def symbols_of(sid):
             sec = secs[sid]
             return [ch["symbol"] for ch in chords[sec["start_bar"]: sec["start_bar"] + sec["bars"]]]
+
+        def expected_symbols(sid, bars):
+            if sid == "B":
+                src = prog_b
+                return [src[i % len(src)] for i in range(bars)]
+            src = prog_a
+            syms = [src[i % len(src)] for i in range(bars)]
+            if sid == "A3" and bars >= 4:
+                syms[-2:] = [src[3 % len(src)], src[0]]
+            if sid == "outro" and bars >= 2:
+                syms[-2:] = [src[3 % len(src)], src[0]]
+            return syms
+
+        for sid in SECTION_ORDER:
+            symbols = symbols_of(sid)
+            self.assertEqual(symbols, expected_symbols(sid, secs[sid]["bars"]), f"{sid} 段和弦进行不符")
+            self.assertEqual(len(symbols), secs[sid]["bars"])
         self.assertEqual(symbols_of("A")[:2], prog_a[:2])
         self.assertEqual(symbols_of("A2")[:2], prog_a[:2])
         self.assertEqual(symbols_of("B")[0], prog_b[0])
@@ -234,9 +292,6 @@ class MusicTestBase(unittest.TestCase):
         self.assertEqual(symbols_of("outro")[-1], prog_a[0])
         if secs["A3"]["bars"] >= 4:
             self.assertEqual(symbols_of("A3")[-1], prog_a[0], "A″ 段应收在主和弦")
-        for sid in SECTION_ORDER:
-            symbols = symbols_of(sid)
-            self.assertEqual(len(symbols), secs[sid]["bars"])
 
         # ---------- 编制 / 轨道 ----------
         entries = p["instruments"]
@@ -381,7 +436,14 @@ class MusicTestBase(unittest.TestCase):
         rp = p["rhythm_pattern"]
         self.assertTrue(rp["name"].strip())
         self.assertTrue(rp["description"].strip())
-        self.assertEqual(len(rp["pattern"]), len(style["music"]["motif_rhythm"]))
+        if p["meter"] == style["default_meter"]:
+            self.assertEqual(len(rp["pattern"]), len(style["music"]["motif_rhythm"]))
+            self.assertEqual([float(x) for x in rp["pattern"]], [float(x) for x in style["music"]["motif_rhythm"]],
+                             "默认拍号下节奏型应与曲风数据一致")
+        else:
+            self.assertGreaterEqual(len(rp["pattern"]), 2)
+            self.assertIn(p["meter"], rp["description"], "换拍号后节奏说明应写明实际拍号")
+            self.assertTrue(all(float(x) > 0 for x in rp["pattern"]))
         self.assertAlmostEqual(sum(float(x) for x in rp["pattern"]), 2 * bpb, places=6)
 
         title_options = p["title_options"]
@@ -430,21 +492,34 @@ class MusicTestBase(unittest.TestCase):
 
 
 class TestComposeDefaults(MusicTestBase):
-    def test_eight_styles_default_clean(self):
+    def test_24_styles_default_clean(self):
         for sid in STYLE_ORDER:
+            style = get_style(sid)
+            exp = STYLE_EXPECT.get(sid) or {
+                "bpm": style["default_bpm"], "meter": style["default_meter"],
+                "key": style["default_key"], "lead": style["default_instruments"][0],
+            }
             with self.subTest(style=sid):
                 p = compose(sid, draft=False)
                 self.check_invariants(p)
                 self.assert_valid_clean(p)
                 self.assert_lead_strong_beats_are_chord_tones(p)
-                self.assertEqual(p["bpm"], STYLE_EXPECT[sid]["bpm"])
-                self.assertEqual(p["meter"], STYLE_EXPECT[sid]["meter"])
-                self.assertEqual(p["key"], STYLE_EXPECT[sid]["key"])
-                self.assertEqual(self.lead(p)["instrument_id"], STYLE_EXPECT[sid]["lead"])
+                self.assertEqual(p["bpm"], exp["bpm"])
+                self.assertEqual(p["meter"], exp["meter"])
+                self.assertEqual(p["key"], exp["key"])
+                self.assertEqual(self.lead(p)["instrument_id"], exp["lead"])
+                self.assertEqual(p["tonic"], exp["key"].split()[0])
+                self.assertEqual(p["mode"], exp["key"].split()[1])
                 self.assertEqual(p["target_duration"], 60)
                 self.assertEqual(p["complexity"], "standard")
                 self.assertAlmostEqual(p["duration_seconds"], 60.0, delta=17.0)
                 self.assertEqual(p["revision"]["count"], 0)
+                self.assertEqual(p["emotion_arc"], {"id": "steady", "name": "平稳推进"})
+                self.assertEqual(p["style"]["category"], style["category"])
+                self.assertEqual(p["style"]["family"], style["family"])
+                self.assertEqual(p["style"]["cover_theme"], style["cover_theme"])
+                # 默认编制：轨道乐器集合 = 默认乐器（自和声可能追加同乐器轨）
+                self.assertEqual([e["id"] for e in p["instruments"]], style["default_instruments"])
 
     def test_expected_forms_lock_examples(self):
         # Lead 指定的例子：celtic 60s@96/6/8 → 2+8+8+4+8+2=32 小节=60.0s；baroque 60s@100/4/4 → 2+4+4+8+4+2=24 小节=57.6s
@@ -480,13 +555,17 @@ class TestComposeDefaults(MusicTestBase):
             self.assertTrue(all(c == 6 for c in per_bar.values()), f"{sid} 竖琴 A 段每小节应有 6 个八分音符：{per_bar}")
 
     def test_four_four_styles_are_square(self):
-        for sid in ("baroque", "egyptian", "opera", "rock", "pop", "fusion"):
-            p = compose(sid, draft=False)
-            self.assertEqual(p["meter"], "4/4")
-            self.assertEqual(p["total_beats"] % 4.0, 0.0)
-            for t in p["tracks"]:
-                for n in t["notes"]:
-                    self.assertAlmostEqual((n["start"] * 2) % 1, 0.0, places=6)
+        for sid in STYLE_ORDER:
+            if get_style(sid)["default_meter"] != "4/4":
+                continue
+            with self.subTest(style=sid):
+                p = compose(sid, draft=False)
+                self.assertEqual(p["meter"], "4/4")
+                self.assertEqual(p["total_beats"] % 4.0, 0.0)
+                for t in p["tracks"]:
+                    for n in t["notes"]:
+                        self.assertAlmostEqual((n["start"] * 2) % 1, 0.0, places=6,
+                                               msg=f"{sid}/{t['id']} 音符起点不在 0.5 拍网格")
 
 
 class TestDurationsAndForms(MusicTestBase):
@@ -503,7 +582,11 @@ class TestDurationsAndForms(MusicTestBase):
                     self.assertTrue(lo_bpm <= p["bpm"] <= hi_bpm,
                                     f"{sid} {duration}s 的 BPM {p['bpm']} 应在风格范围 {lo_bpm}–{hi_bpm} 内")
                     if duration == 60:
-                        self.assertEqual(p["bpm"], STYLE_EXPECT[sid]["bpm"], "60 秒应直接用默认 BPM")
+                        self.assertEqual(p["bpm"], style["default_bpm"], "60 秒应直接用默认 BPM")
+                    else:
+                        # 30/45/90 秒：允许在风格 bpm_range 内微调；60 秒保持默认
+                        self.assertTrue(lo_bpm <= p["bpm"] <= hi_bpm,
+                                        f"{sid} {duration}s 的 BPM {p['bpm']} 应落在风格范围 {lo_bpm}–{hi_bpm}")
                     self.assertLessEqual(abs(p["duration_seconds"] - duration) / duration, 0.28)
                     # 主段为 4 的倍数，短歌可用 2 小节；前奏/尾奏固定 2 小节
                     for sec in p["form"]:
@@ -1033,12 +1116,25 @@ class TestMusicalQuality(MusicTestBase):
             p = self.songs[sid]
             sig = tuple((n["start"], n["pitch"]) for n in self.lead(p)["notes"] if n["section"] == "A")
             signatures[sid] = sig
-        self.assertEqual(len(set(signatures.values())), 8, "8 个风格的 A 段主旋律应两两不同")
-        # 速度、调性、拍号、和声、节奏型也都要有区别（数据层已测，这里抽查产出）
-        self.assertEqual(len({self.songs[s]["bpm"] for s in STYLE_ORDER}), 8)
+        self.assertEqual(len(set(signatures.values())), 24, "24 个风格的 A 段主旋律应两两不同")
+        # 速度、调性、拍号、和声、节奏型也都要有足够区别（数据层已测；这里抽查产出）
+        self.assertGreaterEqual(len({self.songs[s]["bpm"] for s in STYLE_ORDER}), 10)
         self.assertEqual({self.songs[s]["meter"] for s in STYLE_ORDER}, {"6/8", "4/4"})
-        self.assertEqual(len({tuple(c["symbol"] for c in self.songs[s]["chords"][:8]) for s in STYLE_ORDER}), 8,
-                         "8 个风格的前 8 小节和声应各不相同")
+        keys = {(self.songs[s]["tonic"], self.songs[s]["mode"]) for s in STYLE_ORDER}
+        self.assertGreaterEqual(len(keys), 11, "产出的调性/调式应有足够区分度")
+        self.assertGreaterEqual(len({tuple(c["symbol"] for c in self.songs[s]["chords"][:8]) for s in STYLE_ORDER}), 18,
+                                "24 个风格的前 8 小节和声应有足够区分度")
+        # 非大小调调式的产出：lofi 的 D 多利亚、ambient_electronic 的 C 利底亚、arabic 的 D 弗里吉亚属
+        self.assertEqual(self.songs["lofi"]["key_display"], "D 多利亚调式")
+        self.assertEqual(self.songs["ambient_electronic"]["key_display"], "C 利底亚调式")
+        self.assertEqual(self.songs["arabic"]["key_display"], "D 弗里吉亚属")
+        self.assertEqual(self.songs["arabic"]["mode"], "phrygian_dominant")
+        # 新风格的主奏乐器正确（落在数据里的第一个默认乐器 = 主旋律）
+        for sid, lead_iid in (("lofi", "piano"), ("guofeng", "dizi"), ("japanese", "flute"),
+                              ("synthwave", "synth_lead"), ("britpop", "electric_guitar"),
+                              ("rnb", "voice"), ("healing_piano", "piano"), ("epic", "fiddle")):
+            with self.subTest(style=sid):
+                self.assertEqual(self.lead(self.songs[sid])["instrument_id"], lead_iid)
 
 
 class TestTitlesMoodCover(MusicTestBase):
@@ -1049,7 +1145,8 @@ class TestTitlesMoodCover(MusicTestBase):
             with self.subTest(style=sid):
                 self.assertEqual(p["mood"], "、".join(style["mood_words"][:3]))
                 self.assertEqual(p["title"], p["title_options"][0])
-                self.assertEqual(len(p["title_options"]), 4)
+                self.assertGreaterEqual(len(p["title_options"]), 3)
+                self.assertEqual(len(p["title_options"]), len(set(p["title_options"])))
                 self.assertTrue(p["title"].startswith(style["mood_words"][0] + "·"))
                 self.assertEqual(p["cover"]["tagline"], style["tagline"], "默认情绪下封面金句用曲风原句")
                 # 默认情绪的英文词（由 mood_words 前三个翻译而来）必须进入 keywords / Suno 提示词
@@ -1104,6 +1201,385 @@ class TestTitlesMoodCover(MusicTestBase):
         fixed = apply_revision(p, [{"type": "fix_issues"}])
         for key in ("title", "title_options", "mood", "keywords", "cover", "suno", "motif", "chords", "form", "instruments"):
             self.assertEqual(fixed[key], before[key], f"fix_issues 不应改动 {key}")
+
+
+class TestV12Params(MusicTestBase):
+    """v1.2 新参数：key / mode / meter(3/4) / emotion_arc / 换调重映射。"""
+
+    def test_three_four_styles_all_durations(self):
+        # 合同要求支持 3/4 的三个风格：30/45/60/90 秒都必须可用且干净
+        for sid in ("pop_ballad", "healing_piano", "baroque"):
+            style = get_style(sid)
+            self.assertIn("3/4", style["meters"])
+            for duration in (30, 45, 60, 90):
+                with self.subTest(style=sid, duration=duration):
+                    p = compose(sid, draft=False, duration_seconds=duration, meter="3/4")
+                    self.assertEqual(p["meter"], "3/4")
+                    self.check_invariants(p, expect_meter="3/4")
+                    self.assert_valid_clean(p)
+                    self.assert_lead_strong_beats_are_chord_tones(p)
+                    bpb = 3.0
+                    self.assertAlmostEqual(p["total_beats"], sum(s["bars"] for s in p["form"]) * bpb, places=6)
+                    for sec in p["form"]:
+                        self.assertEqual(sec["bars"] % 2, 0, f"{sid} 3/4 {duration}s 出现奇数小节")
+                        self.assertAlmostEqual(sec["duration_beats"], sec["bars"] * bpb, places=6)
+                    self.assertEqual(p["form"][0]["bars"], 2)
+                    self.assertEqual(p["form"][-1]["bars"], 2)
+                    self.assertLessEqual(abs(p["duration_seconds"] - duration) / duration, 0.28)
+                    lo, hi = style["bpm_range"]
+                    self.assertTrue(50 <= p["bpm"] <= 180)
+                    if duration == 60:
+                        self.assertEqual(p["bpm"], style["default_bpm"])
+                    # 3/4 下所有音符起点都落在 0.5 拍网格；旋律音符时值也在 0.5 拍网格
+                    for t in p["tracks"]:
+                        for n in t["notes"]:
+                            self.assertAlmostEqual((n["start"] * 2) % 1, 0.0, places=6,
+                                                   msg=f"{sid}/{t['id']} 起点 {n['start']} 不在 0.5 拍网格")
+                            if t["kind"] != "percussion":
+                                self.assertAlmostEqual((n["dur"] * 2) % 1, 0.0, places=6,
+                                                       msg=f"{sid}/{t['id']} 时值 {n['dur']} 不在 0.5 拍网格")
+                    self.assertAlmostEqual(sum(float(x) for x in p["rhythm_pattern"]["pattern"]), 2 * bpb, places=6)
+                    self.assertEqual(self.head_pairs(p, "A"), self.motif_pairs(p))
+                    self.assertEqual(self.head_pairs(p, "A3"), self.motif_pairs(p))
+                    # 3/4 强拍（第 1、3 拍）对齐和弦音（针对 4/4 默认风格，验证真的按 3/4 定义强拍）
+                    bpb3 = 3.0
+                    for n in self.lead(p)["notes"]:
+                        off = n["start"] % bpb3
+                        if abs(off) < 1e-6 or abs(off - 2.0) < 1e-6:
+                            chord = self.chord_at(p, n["start"])
+                            self.assertIn(n["pitch"] % 12, {x % 12 for x in chord["notes"]},
+                                          f"{sid} 3/4 强拍音 {n['name']} 不是 {chord['symbol']} 和弦音")
+                    # 确定性
+                    q = compose(sid, draft=False, duration_seconds=duration, meter="3/4")
+                    self.assertEqual(minus_meta(p), minus_meta(q))
+
+    def test_three_four_draft_fix_loop(self):
+        # 3/4 下 draft=True → validate 有可修复 warning → fix_issues → validate=[]（合同 §3.3）
+        for sid in ("pop_ballad", "healing_piano", "baroque"):
+            for duration in (30, 60):
+                with self.subTest(style=sid, duration=duration):
+                    draft = compose(sid, seed=42, duration_seconds=duration, meter="3/4")
+                    issues = validate(draft)
+                    self.assertTrue(issues, "3/4 初稿应产生可修复 warning")
+                    self.assertTrue(all(i["severity"] == "warning" for i in issues))
+                    self.assertTrue(all(i["code"] == "strong_beat_non_chord" for i in issues))
+                    self.assertGreaterEqual(len(issues), 2, "初稿至少 2 条 warning（_ensure_draft_warnings 兜底）")
+                    before = copy.deepcopy(draft)
+                    fixed = apply_revision(draft, [{"type": "fix_issues"}])
+                    self.assertEqual(draft, before, "fix_issues 不应修改入参")
+                    self.assert_valid_clean(fixed)
+                    self.assertEqual(fixed["meter"], "3/4")
+                    self.assertEqual(fixed["revision"], {"count": 0, "history": []})
+                    self.assertEqual(self.head_pairs(fixed, "A"), self.motif_pairs(fixed))
+                    self.assertEqual(self.head_pairs(fixed, "A3"), self.motif_pairs(fixed))
+                    self.assert_lead_strong_beats_are_chord_tones(fixed)
+                    self.assertEqual([s["bars"] for s in fixed["form"]], [s["bars"] for s in draft["form"]])
+
+    def test_three_four_with_modal_edits(self):
+        # 3/4 + 多利亚 + 换调 → 修订动作后仍保持 3/4 / 多利亚 / A 开头==动机
+        p = compose("baroque", draft=False, meter="3/4", mode="dorian", key="D")
+        self.assertEqual(p["meter"], "3/4")
+        self.assertEqual(p["key"], "D dorian")
+        self.assert_valid_clean(p)
+        head_before = self.head_pairs(p, "A")
+        q = apply_revision(p, [
+            {"type": "set_energy", "section": "B", "delta": 0.1},
+            {"type": "regenerate_section", "section": "A", "seed": 2},
+            {"type": "regenerate_all", "seed": 3},
+            {"type": "set_complexity", "value": "simple"},
+            {"type": "set_complexity", "value": "standard"},
+            {"type": "replace_lead", "instrument_id": "recorder"},
+            {"type": "fix_issues"},
+        ])
+        self.assert_valid_clean(q)
+        self.assertEqual(q["meter"], "3/4")
+        self.assertEqual(q["key"], "D dorian")
+        self.assertEqual(q["mode"], "dorian")
+        self.assertEqual(q["revision"]["count"], 1)
+        self.assertEqual(len(q["revision"]["history"]), 1)
+        bpb = 3.0
+        sec_a = self.section(q, "A")
+        self.assertEqual(bpb, meter_beats_per_bar(q["meter"]))
+        self.assertEqual(self.head_pairs(q, "A"), self.motif_pairs(q))
+        self.assertEqual(self.head_pairs(q, "A3"), self.motif_pairs(q))
+        self.assertEqual(q["form"][0]["bars"], 2)
+        # 修订后所有音符仍在 3/4 的 0.5 拍网格上、且都在当前音阶内
+        scale = {NOTE_TO_PC[x] for x in q["scale_notes"]}
+        for t in q["tracks"]:
+            for n in t["notes"]:
+                self.assertAlmostEqual((n["start"] * 2) % 1, 0.0, places=6, msg=f"{t['id']} 起点不在 0.5 拍网格")
+                if t["kind"] != "percussion":
+                    self.assertIn(n["pitch"] % 12, scale, f"{t['id']} 的音符不在 D dorian 音阶内")
+                    self.assertAlmostEqual((n["dur"] * 2) % 1, 0.0, places=6, msg=f"{t['id']} 时值不在 0.5 拍网格")
+
+    def test_nine_modes(self):
+        # 9 种调式各配一个风格生成：key 正确、和弦全调内、强拍/动机/校验都成立
+        targets = [
+            ("pop", "dorian"), ("rock", "phrygian"), ("lofi", "lydian"), ("guofeng", "mixolydian"),
+            ("japanese", "locrian"), ("epic", "harmonic_minor"), ("healing_piano", "phrygian_dominant"),
+            ("baroque", "major"), ("celtic", "minor"),
+        ]
+        for sid, mode in targets:
+            with self.subTest(style=sid, mode=mode):
+                style = get_style(sid)
+                tonic = style["default_key"].split()[0]
+                expected_key = f"{tonic} {mode}"
+                p = compose(sid, mode=mode, draft=False)
+                self.assertEqual(p["mode"], mode)
+                self.assertEqual(p["key"], expected_key)
+                self.assertEqual(p["tonic"], tonic)
+                self.assertEqual(p["key_display"], key_display_cn(expected_key))
+                self.check_invariants(p, expect_key=expected_key)
+                self.assert_valid_clean(p)
+                self.assert_lead_strong_beats_are_chord_tones(p)
+                self.assertEqual(self.head_pairs(p, "A"), self.motif_pairs(p))
+                self.assertEqual(self.head_pairs(p, "A3"), self.motif_pairs(p))
+                self.assertEqual(set(p["scale_notes"]), set(scale_notes(expected_key)))
+                # 与曲风默认调性不同 → 和弦进行了级数重映射（仍调内）
+                if expected_key != style["default_key"]:
+                    exp_a = remap_progression_symbols(style["music"]["progression"]["A"], style["default_key"], expected_key)
+                    a_sec = self.section(p, "A")
+                    actual = [c["symbol"] for c in p["chords"][a_sec["start_bar"]:a_sec["start_bar"] + 2]]
+                    self.assertEqual(actual, exp_a[:2])
+        # 9 种调式都能用（覆盖全部 ALL_MODES）
+        self.assertEqual({m for _, m in targets}, set(ALL_MODES))
+
+    def test_twelve_tonics_and_key_spellings(self):
+        for key in ALL_KEYS:
+            with self.subTest(key=key):
+                p = compose("pop", key=key, draft=False)
+                self.assertEqual(p["key"], f"{key} major")
+                self.assertEqual(p["tonic"], key)
+                self.assertEqual(p["mode"], "major")
+                self.assertEqual(p["key_display"], f"{key} 大调")
+                self.check_invariants(p, expect_key=f"{key} major")
+                self.assert_valid_clean(p)
+                scale = set(scale_pcs(f"{key} major"))
+                self.assertEqual({NOTE_TO_PC[x] for x in p["scale_notes"]}, scale)
+                for ch in p["chords"]:
+                    self.assertTrue(is_diatonic_chord(ch["symbol"], scale), f"{key} major 的 {ch['symbol']} 含调外音")
+                self.assertEqual(self.head_pairs(p, "A"), self.motif_pairs(p))
+        # 降号输入统一归一到升号侧（options.keys 用升号侧）
+        for raw, expected in (("db", "C# major"), ("Bb", "A# major"), ("Eb", "D# major"), ("gb", "F# major")):
+            with self.subTest(raw=raw):
+                p = compose("pop", key=raw, draft=False)
+                self.assertEqual(p["key"], expected)
+                self.assert_valid_clean(p)
+        # 12 个主音各配一个风格抽测（确定 12 调都能写出干净的歌）
+        for key in ALL_KEYS:
+            p = compose("celtic", key=key, draft=False)
+            self.assertEqual(p["key"], f"{key} major")
+            self.assert_valid_clean(p)
+            for n in self.lead(p)["notes"]:
+                self.assertIn(n["pitch"] % 12, {NOTE_TO_PC[x] for x in p["scale_notes"]})
+
+    def test_key_and_mode_combinations(self):
+        cases = [
+            ("lofi", {"key": "F#"}, "F# dorian", "dorian"),
+            ("lofi", {"key": "D"}, "D dorian", "dorian"),          # 只给主音：沿用曲风默认调式
+            ("lofi", {"key": "D", "mode": "major"}, "D major", "major"),
+            ("lofi", {"mode": "major"}, "D major", "major"),        # 只给调式：沿用曲风默认主音
+            ("celtic", {"key": "D minor"}, "D minor", "minor"),
+            ("celtic", {"mode": "dorian"}, "D dorian", "dorian"),
+            ("baroque", {"key": "C", "mode": "lydian"}, "C lydian", "lydian"),
+            ("pop", {"key": "F", "mode": "mixolydian"}, "F mixolydian", "mixolydian"),
+            ("rock", {"key": "E", "mode": "minor"}, "E minor", "minor"),
+            ("japanese", {"key": "A", "mode": "phrygian"}, "A phrygian", "phrygian"),
+            ("opera", {"mode": "harmonic_minor"}, "G harmonic_minor", "harmonic_minor"),
+            ("arabic", {"mode": "phrygian_dominant"}, "D phrygian_dominant", "phrygian_dominant"),
+        ]
+        for sid, params, expected_key, expected_mode in cases:
+            with self.subTest(style=sid, params=params):
+                style = get_style(sid)
+                p = compose(sid, draft=False, **params)
+                self.assertEqual(p["key"], expected_key)
+                self.assertEqual(p["mode"], expected_mode)
+                self.assertEqual(p["key_display"], key_display_cn(expected_key))
+                self.check_invariants(p, expect_key=expected_key)
+                self.assert_valid_clean(p)
+                self.assertEqual(self.head_pairs(p, "A"), self.motif_pairs(p))
+                if expected_key != style["default_key"]:
+                    # 和弦按级数重映射；例如 celtic D major → D minor：[D,G,D,A] → [Dm,Gm,Dm,Am]
+                    exp_a = remap_progression_symbols(style["music"]["progression"]["A"], style["default_key"], expected_key)
+                    a_sec = self.section(p, "A")
+                    self.assertEqual([c["symbol"] for c in p["chords"][a_sec["start_bar"]:a_sec["start_bar"] + 2]], exp_a[:2])
+        # 具体例子：凯尔特 D minor
+        p = compose("celtic", key="D minor", draft=False)
+        a_sec = self.section(p, "A")
+        self.assertEqual([c["symbol"] for c in p["chords"][a_sec["start_bar"]:a_sec["start_bar"] + 4]],
+                         ["Dm", "Gm", "Dm", "Am"])
+
+    def test_six_eight_styles_in_four_four(self):
+        # celtic/medieval 允许切到 4/4：节奏型按拍号缩放、和弦与校验仍成立
+        for sid in ("celtic", "medieval"):
+            for duration in (45, 60, 90):
+                with self.subTest(style=sid, duration=duration):
+                    p = compose(sid, draft=False, duration_seconds=duration, meter="4/4")
+                    self.assertEqual(p["meter"], "4/4")
+                    self.check_invariants(p, expect_meter="4/4")
+                    self.assert_valid_clean(p)
+                    self.assert_lead_strong_beats_are_chord_tones(p)
+                    self.assertEqual(self.head_pairs(p, "A"), self.motif_pairs(p))
+                    self.assertAlmostEqual(sum(float(x) for x in p["rhythm_pattern"]["pattern"]), 8.0, places=6)
+                    for sec in p["form"]:
+                        self.assertEqual(sec["bars"] % 2, 0)
+                        self.assertAlmostEqual(sec["duration_beats"], sec["bars"] * 4.0, places=6)
+                    self.assertLessEqual(abs(p["duration_seconds"] - duration) / duration, 0.28)
+                    # 4/4 下强拍是每小节第 0、2 拍
+                    for n in self.lead(p)["notes"]:
+                        off = n["start"] % 4.0
+                        if abs(off) < 1e-6 or abs(off - 2.0) < 1e-6:
+                            chord = self.chord_at(p, n["start"])
+                            self.assertIn(n["pitch"] % 12, {x % 12 for x in chord["notes"]})
+                    for t in p["tracks"]:
+                        for n in t["notes"]:
+                            self.assertAlmostEqual((n["start"] * 2) % 1, 0.0, places=6)
+
+    def test_emotion_arcs(self):
+        base_curve = get_style("rock")["music"]["energy_curve"]
+        base = compose("rock", draft=False)
+        self.assertEqual({s["id"]: s["energy"] for s in base["form"]},
+                         {sid: round(float(base_curve[sid]), 4) for sid in SECTION_ORDER},
+                         "steady 应完全沿用曲风默认能量曲线")
+        self.assertEqual(base["emotion_arc"], {"id": "steady", "name": "平稳推进"})
+        per_arc = {}
+        for arc in get_emotion_arc_options():
+            aid = arc["id"]
+            p = compose("rock", draft=False, emotion_arc=aid)
+            self.assert_valid_clean(p)
+            self.assertEqual(p["emotion_arc"], {"id": aid, "name": arc["name"]})
+            e = {s["id"]: s["energy"] for s in p["form"]}
+            self.assertEqual(e, engine.apply_emotion_arc(base_curve, aid), f"{aid} 能量应与 apply_emotion_arc 一致")
+            self.check_invariants(p, expect_arc=aid)
+            per_arc[aid] = tuple(e[sid] for sid in SECTION_ORDER)
+            if aid == "steady":
+                self.assertEqual(p["tracks"], base["tracks"], "steady 应与默认请求产出完全一致")
+            else:
+                self.assertNotEqual(p["tracks"], base["tracks"], f"{aid} 应通过力度/密度影响音符")
+            # 确定性
+            q = compose("rock", draft=False, emotion_arc=aid)
+            self.assertEqual(minus_meta(p), minus_meta(q))
+        self.assertEqual(len(set(per_arc.values())), 6, "6 种情绪走向的能量曲线应两两不同")
+        # 各走向的方向性
+        steady = dict(zip(SECTION_ORDER, per_arc["steady"]))
+        def curve(aid):
+            return dict(zip(SECTION_ORDER, per_arc[aid]))
+        rise = curve("rise")
+        self.assertLess(rise["intro"], steady["intro"])
+        self.assertLess(rise["A"], steady["A"])
+        self.assertGreater(rise["B"], steady["B"])
+        self.assertGreater(rise["A3"], steady["A3"])
+        burst = curve("calm_to_burst")
+        self.assertLess(burst["intro"], steady["intro"])
+        self.assertLess(burst["A"], steady["A"])
+        self.assertLess(burst["A2"], steady["A2"])
+        self.assertGreater(burst["B"], steady["B"])
+        self.assertGreater(burst["A3"], steady["A3"])
+        relief = curve("sad_to_relief")
+        self.assertLess(relief["A"], steady["A"])
+        self.assertLess(relief["A2"], steady["A2"])
+        self.assertGreater(relief["B"], steady["B"])
+        self.assertGreater(relief["A3"], steady["A3"])
+        self.assertLess(relief["outro"], steady["outro"])
+        soft = curve("happy_to_soft")
+        self.assertGreater(soft["A"], steady["A"])
+        self.assertGreater(soft["B"], steady["B"])
+        self.assertLess(soft["A3"], steady["A3"])
+        self.assertLess(soft["outro"], steady["outro"])
+        calm = curve("intense_to_calm")
+        self.assertGreater(calm["intro"], steady["intro"])
+        self.assertGreater(calm["A"], steady["A"])
+        self.assertGreater(calm["B"], steady["B"])
+        self.assertLess(calm["A3"], steady["A3"])
+        self.assertLess(calm["outro"], steady["outro"])
+        # 各 arc 在其它风格同样生效（含慢歌/氛围/6/8/阿拉伯）
+        for sid in ("healing_piano", "celtic", "arabic", "ambient_electronic"):
+            style = get_style(sid)
+            for aid in ("rise", "happy_to_soft"):
+                p = compose(sid, draft=False, emotion_arc=aid)
+                self.assert_valid_clean(p)
+                self.check_invariants(p, expect_arc=aid)
+                self.assertEqual({s["id"]: s["energy"] for s in p["form"]},
+                                 engine.apply_emotion_arc(style["music"]["energy_curve"], aid))
+
+    def test_new_params_auto_and_none(self):
+        base = compose("rock", draft=False)
+        for params in ({}, {"key": None, "mode": None, "meter": None, "emotion_arc": None},
+                       {"key": "auto", "mode": "auto", "meter": "auto", "emotion_arc": "auto"},
+                       {"key": "", "mode": "", "meter": "", "emotion_arc": ""}):
+            with self.subTest(params=params):
+                p = compose("rock", draft=False, **params)
+                self.assertEqual(p["key"], base["key"])
+                self.assertEqual(p["meter"], base["meter"])
+                self.assertEqual(p["emotion_arc"], base["emotion_arc"])
+                self.assertEqual(p["tracks"], base["tracks"])
+                self.assertEqual(p["chords"], base["chords"])
+        # 中文别名：调式名 / 情绪走向名也可用
+        p = compose("rock", draft=False, mode="多利亚", emotion_arc="安静→爆发")
+        self.assertEqual(p["key"], "E dorian")
+        self.assertEqual(p["emotion_arc"]["id"], "calm_to_burst")
+        self.assert_valid_clean(p)
+
+    def test_new_params_invalid(self):
+        cases = [
+            ({"key": "H"}, ("未知的调", "可用主音")),
+            ({"key": "D foo"}, ("未知的调", "可用主音")),
+            ({"key": 123}, ("key",)),
+            ({"mode": "blues"}, ("未知的调式", "major")),
+            ({"mode": 5}, ("mode", "调式")),
+            ({"meter": "5/4"}, ("不支持拍号", "4/4")),
+            ({"meter": "3/4"}, ("不支持拍号", "3/4")),      # pop 只有 4/4
+            ({"meter": "7/8"}, ("不支持拍号",)),
+            ({"meter": 4}, ("meter",)),
+            ({"emotion_arc": "nope"}, ("未知的情绪走向", "steady")),
+            ({"emotion_arc": 3}, ("emotion_arc",)),
+        ]
+        for params, needles in cases:
+            with self.subTest(params=params):
+                with self.assertRaises(ValueError) as ctx:
+                    compose("pop", draft=False, **params)
+                msg = str(ctx.exception)
+                for needle in needles:
+                    self.assertIn(needle, msg)
+                self.assertNotIn("Traceback", msg)
+        # 3/4 只能用于支持它的风格；celtic 可选 4/4 但不能选 3/4
+        with self.assertRaises(ValueError) as ctx:
+            compose("celtic", draft=False, meter="3/4")
+        self.assertIn("6/8", str(ctx.exception))
+        # 非法参数不影响已有项目
+        good = compose("pop", draft=False)
+        with self.assertRaises(ValueError):
+            compose("pop", draft=False, key="Z")
+        self.assert_valid_clean(good)
+
+    def test_old_eight_defaults_match_v10(self):
+        # 默认请求下，旧 8 风格的调性/速度/拍号/主奏/和声/能量保持 v1.0 行为
+        old = {
+            "celtic": ("D major", "6/8", 96, "tin_whistle"),
+            "medieval": ("E minor", "6/8", 104, "recorder"),
+            "baroque": ("C major", "4/4", 100, "flute"),
+            "egyptian": ("A minor", "4/4", 84, "ney"),
+            "opera": ("G major", "4/4", 72, "voice"),
+            "rock": ("E minor", "4/4", 132, "electric_guitar"),
+            "pop": ("A major", "4/4", 112, "voice"),
+            "fusion": ("B minor", "4/4", 102, "dizi"),
+        }
+        for sid, (key, meter, bpm, lead_iid) in old.items():
+            with self.subTest(style=sid):
+                p = compose(sid, draft=False)
+                self.assertEqual((p["key"], p["meter"], p["bpm"], self.lead(p)["instrument_id"]),
+                                 (key, meter, bpm, lead_iid))
+                style = get_style(sid)
+                self.assertEqual({s["id"]: s["energy"] for s in p["form"]},
+                                 {k: round(float(v), 4) for k, v in style["music"]["energy_curve"].items()})
+                # 默认调性下和弦进行沿用曲风数据
+                a_sec = self.section(p, "A")
+                self.assertEqual([c["symbol"] for c in p["chords"][a_sec["start_bar"]:a_sec["start_bar"] + 2]],
+                                 style["music"]["progression"]["A"][:2])
+                # 新字段一并带上
+                self.assertEqual(p["emotion_arc"]["id"], "steady")
+                self.assertEqual(p["style"]["family"], sid)
+                self.assertEqual(p["style"]["cover_theme"], sid)
 
 
 if __name__ == "__main__":

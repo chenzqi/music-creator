@@ -509,6 +509,9 @@ class TestLLMNewSong(_AgentTestBase):
             "mood": "雨夜、温暖",
             "duration_seconds": 20,
             "complexity": "simple",
+            # v1.2 进阶设定：经 UI 参数 → user 消息 → compose_song 工具 → project 贯通
+            "mode": "dorian",
+            "emotion_arc": "calm_to_burst",
         }
 
     def test_tool_loop_happy_path(self):
@@ -528,6 +531,8 @@ class TestLLMNewSong(_AgentTestBase):
                             "mood": "雨夜、温暖",
                             "duration_seconds": 20,
                             "complexity": "simple",
+                            "mode": "dorian",
+                            "emotion_arc": "calm_to_burst",
                             "seed": 20261218,
                         },
                     ),
@@ -583,6 +588,12 @@ class TestLLMNewSong(_AgentTestBase):
         self.assertIn("celtic", first_user)
         self.assertIn("tin_whistle", first_user)
         self.assertIn("雨夜、温暖", first_user)
+        # v1.2 进阶参数也进入 user 消息，并由模型传给 compose_song
+        self.assertIn("dorian", first_user)
+        self.assertIn("calm_to_burst", first_user)
+        compose_start = next(e for e in self.events if e.get("type") == "tool_start" and e.get("tool") == "compose_song")
+        self.assertEqual(compose_start["args"].get("mode"), "dorian")
+        self.assertEqual(compose_start["args"].get("emotion_arc"), "calm_to_burst")
         # 工具 schema 已发送
         self.assertIsNotNone(client.calls[0]["tools"])
         self.assertIn("compose_song", [t["function"]["name"] for t in client.calls[0]["tools"]])
@@ -599,6 +610,13 @@ class TestLLMNewSong(_AgentTestBase):
         self.assertEqual(project["style"]["id"], "celtic")
         self.assertEqual(project["instruments"][0]["id"], "tin_whistle")
         self.assertEqual(project["revision"]["count"], 0, "新歌流程的自动修复不计入用户修改次数")
+        # v1.2：调式/情绪走向真的应用到工程
+        self.assertEqual(project["key"], "D dorian")
+        self.assertEqual(project["mode"], "dorian")
+        self.assertEqual(project["tonic"], "D")
+        self.assertEqual(project["key_display"], "D 多利亚调式")
+        self.assertEqual((project["emotion_arc"] or {}).get("id"), "calm_to_burst")
+        self.assertEqual((project["emotion_arc"] or {}).get("name"), "安静→爆发")
         # 事件顺序：plan → narration → tool_start...
         self.assertEqual(self.events[0]["mode"], "llm")
         self.assertEqual(self.events[0]["steps"][0]["id"], "understand")
@@ -751,6 +769,23 @@ class TestLLMKnowledge(_AgentTestBase):
         tool_msgs = [m for m in client.calls[1]["messages"] if m.get("role") == "tool"]
         self.assertTrue(tool_msgs)
         self.assertIn("凯尔特", tool_msgs[-1]["content"])
+
+    def test_knowledge_for_new_style_uses_style_card(self):
+        # v1.2 新子风格（lofi）也能走知识问答 + get_style_card（带 category）
+        steps = [
+            _call(_tool_call("get_style_card", {"style_id": "lofi"})),
+            _say("Lofi 低保真是松弛、温暖、带一点黑胶颗粒感的风格……"),
+        ]
+        result, client = self.run_llm("lofi 是什么风格？", None, None, steps=steps)
+        self.assert_terminal()
+        self.assertTrue(result["ok"])
+        self.assertIsNone(result["project_id"])
+        self.assertEqual(_tool_sequence(self.events), ["get_style_card"])
+        self.assertEqual(self.store.list(), [])
+        tool_msgs = [m for m in client.calls[1]["messages"] if m.get("role") == "tool"]
+        self.assertTrue(tool_msgs)
+        self.assertIn("Lofi", tool_msgs[-1]["content"])
+        self.assertIn("电子", tool_msgs[-1]["content"], "风格卡应带 category 字段")
 
 
 class TestLLMModify(_AgentTestBase):
@@ -912,8 +947,26 @@ class TestPromptsAndSchemas(unittest.TestCase):
             self.assertTrue(fn["description"])
         compose = next(t["function"] for t in prompts.TOOLS if t["function"]["name"] == "compose_song")
         self.assertIn("style_id", compose["parameters"]["required"])
-        for key in ("instruments", "mood", "duration_seconds", "complexity", "bpm", "title", "seed"):
-            self.assertIn(key, compose["parameters"]["properties"])
+        for key in (
+            "instruments", "mood", "duration_seconds", "complexity", "bpm", "title", "seed",
+            # v1.2 进阶参数
+            "key", "mode", "meter", "emotion_arc",
+        ):
+            self.assertIn(key, compose["parameters"]["properties"], f"compose_song schema 缺少 {key}")
+        props = compose["parameters"]["properties"]
+        # 曲风枚举来自 knowledge 的 24 个 id（不再是旧 8 个）
+        self.assertEqual(len(props["style_id"]["enum"]), 24)
+        for sid in ("pop", "lofi", "guofeng", "japanese", "arabic", "epic", "healing_piano", "baroque", "celtic"):
+            self.assertIn(sid, props["style_id"]["enum"])
+        self.assertIn("dorian", props["mode"]["enum"])
+        self.assertIn("phrygian_dominant", props["mode"]["enum"])
+        self.assertIn("auto", props["mode"]["enum"])
+        self.assertIn("calm_to_burst", props["emotion_arc"]["enum"])
+        self.assertIn("auto", props["emotion_arc"]["enum"])
+        self.assertEqual(props["meter"]["enum"], ["auto", "4/4", "6/8", "3/4"])
+        for key in ("key", "mode", "meter", "emotion_arc"):
+            self.assertIn("description", props[key])
+            self.assertTrue(props[key]["description"])
         revise = next(t["function"] for t in prompts.TOOLS if t["function"]["name"] == "revise_song")
         self.assertIn("actions", revise["parameters"]["required"])
         item = revise["parameters"]["properties"]["actions"]["items"]
@@ -923,13 +976,36 @@ class TestPromptsAndSchemas(unittest.TestCase):
 
     def test_system_prompt_contains_workflow_and_data(self):
         text = prompts.build_system_prompt(None)
-        for key in ("谱梦师", "compose_song", "validate_song", "fix_issues", "regenerate_all", "render_preview", "make_title_cover", "export_package", "celtic", "baroque", "tin_whistle", "fiddle", "BandLab", "库乐队"):
-            self.assertIn(key, text)
+        for key in (
+            "谱梦师", "compose_song", "validate_song", "fix_issues", "regenerate_all", "render_preview",
+            "make_title_cover", "export_package", "celtic", "baroque", "tin_whistle", "fiddle", "BandLab", "库乐队",
+            # v1.2：24 风格 + 进阶选项
+            "guofeng", "lofi", "japanese", "epic", "healing_piano", "dorian", "phrygian_dominant",
+            "calm_to_burst", "emotion_arc", "3/4", "可用拍号",
+        ):
+            self.assertIn(key, text, f"系统提示词缺少 {key}")
         self.assertIn("知识问答", text)
-        user = prompts.build_user_message("做一首凯尔特", {"style_id": "celtic", "instruments": ["tin_whistle"], "duration_seconds": 45}, None)
+        self.assertIn("情绪走向", text)
+        user = prompts.build_user_message(
+            "做一首凯尔特",
+            {
+                "style_id": "celtic",
+                "instruments": ["tin_whistle"],
+                "duration_seconds": 45,
+                "key": "D",
+                "mode": "dorian",
+                "meter": "auto",
+                "emotion_arc": "rise",
+            },
+            None,
+        )
         self.assertIn("做一首凯尔特", user)
         self.assertIn("celtic", user)
         self.assertIn("45", user)
+        self.assertIn("dorian", user)
+        self.assertIn("emotion_arc", user)
+        self.assertIn("rise", user)
+        self.assertNotIn("meter：auto", user, "auto 值不应作为已选参数出现")
 
 
 if __name__ == "__main__":
